@@ -95,6 +95,10 @@ button.sec{background:rgba(255,255,255,.06)}
 @media (prefers-reduced-transparency:reduce){.card,.dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
 .revbox{max-height:160px;overflow:auto;padding:10px;border-radius:12px;background:rgba(120,140,135,.12);font-size:.9rem;white-space:pre-wrap;color:var(--mut)}
 #revTr{min-height:170px}
+#notesList{max-height:340px;overflow:auto}
+.nrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--bd)}
+.nrow span{grid-column:1;color:var(--mut);font-size:.9rem}
+.nrow button{grid-column:2;grid-row:1/3;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -188,6 +192,8 @@ button.sec{background:rgba(255,255,255,.06)}
     <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها.</div>
     <label><input type="checkbox" id="strict" checked> أكّد على الفصحى وتجنّب العامية والألفاظ الدخيلة</label>
     <label><input type="checkbox" id="notes" checked> اجمع شروحات الكلمات في نهاية الكتاب (مرقّمة ومرتبطة بروابط)</label>
+    <label for="ndens">كثافة الشروحات</label>
+    <select id="ndens"><option value="low" selected>قليلة (الغامض فقط)</option><option value="mid">متوسطة</option><option value="high">كثيرة</option></select>
   </details>
 
   <label for="extra">تعليمات إضافية (اختياري)</label>
@@ -231,6 +237,11 @@ button.sec{background:rgba(255,255,255,.06)}
   </div>
   <div class="hint" style="margin-top:10px">للخروج من المتصفح: احفظ «ملف الاستكمال»، وعند العودة اختر الكتاب نفسه ثم «استئناف من ملف».</div>
 </div>
+
+<details class="card" id="notesCard"><summary>إدارة الشروحات</summary>
+  <div class="hint" id="notesInfo" style="margin-top:10px"></div>
+  <div id="notesList"></div>
+</details>
 
 <details class="card" id="rev"><summary>مراجعة المقاطع وتعديلها</summary>
   <div class="meta" style="margin-top:12px"><button class="sec" id="revPrev" type="button">السابق</button><span id="revNo">—</span><button class="sec" id="revNext" type="button">التالي</button></div>
@@ -449,7 +460,12 @@ Arabic style requirements (very important):
   const extra = $('extra').value.trim();
   if (extra) s += '\n\nAdditional instructions from the user:\n- ' + extra;
   if ($('notes').checked) {
-    s += `\n\nExplanation markers (mandatory format): whenever a word, term, archaic or rare expression, foreign word or cultural reference needs explaining for the reader, keep the translated text clean and put the marker {{explanation}} immediately after that word, for example: "... الكيمياء{{علم قديم يبحث في تحويل المعادن إلى ذهب}} ...". Rules: the explanation is brief (one or two sentences), written in the target language, and free of spoilers. Never number the markers yourself. Never use parenthetical glosses, footnote symbols, or notes at the end of a paragraph or of the passage. Do not explain the same term twice within one passage. Use double curly braces for nothing else. If the user's additional instructions ask for explanations of words, this marker format is the only way to deliver them.`;
+    const dens = { low: 'at most 2 markers per passage, only for truly obscure items', mid: 'at most about 5 markers per passage', high: 'up to about 10 markers per passage' }[$('ndens').value] || '';
+    const done = [...new Set(collectNotes(curChunk).map(x => x.term).filter(Boolean))].slice(-150).join('، ');
+    s += `\n\nExplanation markers (mandatory format): when a word or term truly needs explaining, keep the translated text clean and put the marker {{term|explanation}} immediately after the word as it appears in the text, where "term" is the base form of the word (e.g. «الكيمياء» for «بالكيمياء»). Example: "... الكيمياء{{الكيمياء|علم قديم يبحث في تحويل المعادن إلى ذهب}} ...".
+Be sparing and selective: ${dens}. Explain ONLY what a well-read Arabic reader would likely not know: rare, archaic or technical words, invented or specialized terms, foreign or cultural references, obscure names. NEVER explain common everyday words (such as chick, egg, door, king), words whose meaning is obvious from context, familiar places or famous figures, or ordinary concepts. If in doubt, do not explain. An explanation must add real information (never restate the word with a synonym), be one short sentence, and be free of spoilers.
+Explain each term once only: never mark the same term twice in a passage, and never mark any term listed below, in any form or spelling. Never number markers and never use other note forms (parenthetical glosses, notes at the end of a paragraph). Double curly braces are used for nothing else. If the user's additional instructions ask for explanations of words, this marker format is the only way to deliver them, subject to the rules above.` +
+      (done ? `\nAlready explained earlier in the book (do not mark again): ${done}` : '');
   }
   return s;
 }
@@ -669,7 +685,7 @@ $('scan').addEventListener('click', async () => {
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
-const SAVED = ['notes', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+const SAVED = ['notes', 'ndens', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
   'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
 function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
 function saveSettings() {
@@ -803,6 +819,7 @@ $('start').addEventListener('click', async () => {
       if (i > 0 && results[i - 1]) {
         ctx = { src: chunks[i - 1].join('\n').slice(-500), tr: results[i - 1].slice(-500) };
       }
+      curChunk = i;
       results[i] = await translateRobust(chunks[i], ctx);
       saveProgress(); done0++;
       const dn = results.filter(r => r !== null).length, left = chunks.length - dn;
@@ -817,7 +834,7 @@ $('start').addEventListener('click', async () => {
     if (e instanceof Stopped) { $('status').textContent = 'أُوقفت. اضغط ابدأ للمتابعة من حيث توقفت.'; log('أُوقفت.', 'warn'); }
     else { $('status').textContent = 'توقفت بسبب خطأ.'; log(e.message, 'err'); }
   } finally {
-    running = false; keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
+    running = false; curChunk = -1; keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
   }
 });
 
@@ -838,24 +855,70 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
 
 /* ---------- الشروحات: ترقيم عام وروابط ---------- */
 const NOTE_RE = /\{\{([^{}]+?)\}\}/g;
-let NOTES = [];
+let NOTES = [], SEEN = new Set(), curChunk = -1;
 const num = n => ($('digits').value === 'indic' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n));
+const normKey = w => (w || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/^[وف]?[بلك]?ال/, '').replace(/[ةه]$/, '').trim().toLowerCase();
+const lastWord = t => ((t || '').match(/([^\s«»"'()،؛:.!؟?\-—]+)\s*$/) || ['', ''])[1];
+function parseNote(inner, before) {
+  const i = inner.indexOf('|');
+  let term = '', expl = inner.trim();
+  if (i > 0 && i <= 40) { term = inner.slice(0, i).trim(); expl = inner.slice(i + 1).trim(); }
+  expl = expl.replace(/^\s*(شرح|ملاحظة)\s*[:：]\s*/, '');
+  return { term, expl, key: normKey(term || lastWord(before)) };
+}
 function splitNotes(text) {
   const segs = []; let last = 0, m;
   NOTE_RE.lastIndex = 0;
   while ((m = NOTE_RE.exec(text))) {
     const before = text.slice(last, m.index).replace(/\s+$/, '');
     if (before) segs.push({ t: before });
-    NOTES.push(m[1].replace(/^\s*(شرح|ملاحظة|note)\s*[:：]\s*/i, '').trim());
-    segs.push({ n: NOTES.length });
+    const nt = parseNote(m[1], text.slice(0, m.index));
+    if (!nt.key || !SEEN.has(nt.key)) {
+      if (nt.key) SEEN.add(nt.key);
+      NOTES.push(nt.expl); segs.push({ n: NOTES.length });
+    }
     last = m.index + m[0].length;
   }
   if (last < text.length) segs.push({ t: text.slice(last) });
   return segs;
 }
+function collectNotes(skip = -1) {
+  const out = [], seen = new Set();
+  results.forEach((r, c) => {
+    if (!r || c === skip) return;
+    const re = /\{\{([^{}]+?)\}\}/g; let m;
+    while ((m = re.exec(r))) {
+      const nt = parseNote(m[1], r.slice(0, m.index));
+      const dup = !!nt.key && seen.has(nt.key);
+      if (nt.key) seen.add(nt.key);
+      out.push({ c, start: m.index, end: m.index + m[0].length, term: nt.term || lastWord(r.slice(0, m.index)), expl: nt.expl, dup });
+    }
+  });
+  return out;
+}
+function renderNotes() {
+  const list = collectNotes(), shown = list.filter(x => !x.dup), box = $('notesList');
+  box.innerHTML = '';
+  $('notesInfo').textContent = shown.length
+    ? `${shown.length} شرحاً في الملف النهائي` + (list.length > shown.length ? ` (أُخفي ${list.length - shown.length} مكرراً تلقائياً)` : '') + '. اضغط ✕ لحذف شرح لا تريده.'
+    : 'لا توجد شروحات بعد.';
+  shown.forEach((x, i) => {
+    const row = document.createElement('div'); row.className = 'nrow';
+    const b = document.createElement('b'); b.textContent = `${num(i + 1)}. ${x.term}`;
+    const p = document.createElement('span'); p.textContent = x.expl;
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'sec'; d.textContent = '✕'; d.setAttribute('aria-label', 'حذف الشرح');
+    d.addEventListener('click', () => {
+      if (running) return;
+      const r = results[x.c]; results[x.c] = r.slice(0, x.start) + r.slice(x.end);
+      saveProgress(); renderNotes();
+    });
+    row.append(b, p, d); box.appendChild(row);
+  });
+}
+$('notesCard').addEventListener('toggle', () => { if ($('notesCard').open) renderNotes(); });
 
 $('dlDocx').addEventListener('click', async () => {
-  const rtl = $('rtl').checked; NOTES = [];
+  const rtl = $('rtl').checked; NOTES = []; SEEN = new Set();
   const body = fullParagraphs().map(p => {
     const plain = p.replace(NOTE_RE, '').trim(), h = plain.length < 80 && HEAD.test(plain);
     return h ? pXml(plain, { rtl, head: true, pb: /^(الفصل|الباب|الجزء)/.test(plain) }) : pXml(p, { rtl, notes: true });
@@ -960,6 +1023,7 @@ $('revRe').addEventListener('click', async () => {
   const i = revIdx, btn = $('revRe');
   btn.disabled = true; $('revInfo').textContent = 'جارٍ إعادة الترجمة…'; maxTries = 3; stopFlag = false;
   try {
+    curChunk = i;
     const ctx = i > 0 && results[i - 1] ? { src: chunks[i - 1].join('\n').slice(-500), tr: results[i - 1].slice(-500) } : null;
     results[i] = await translateRobust(chunks[i], ctx);
     saveProgress(); setProgress(results.filter(r => r !== null).length, chunks.length);
@@ -967,7 +1031,7 @@ $('revRe').addEventListener('click', async () => {
     if (revIdx === i) renderReview();
     $('revInfo').textContent = 'تمت إعادة الترجمة.';
   } catch (e) { $('revInfo').textContent = e.message || 'تعذّرت الإعادة.'; }
-  finally { maxTries = Infinity; btn.disabled = false; }
+  finally { maxTries = Infinity; curChunk = -1; btn.disabled = false; }
 });
 </script>
 </body>
