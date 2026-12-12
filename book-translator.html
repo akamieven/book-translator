@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مترجم الكتب عبر Gemini API</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--tx:#18201c;--mut:#66726b;--ac:#1f6b4a;--acx:#fff;--bd:#e1e6e3;--soft:#eef1ef;--err:#b3261e;--warn:#96620a;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#111513;--card:#1a1f1c;--tx:#e9eeea;--mut:#8f9b94;--ac:#6fcf97;--acx:#0b1f14;--bd:#29302c;--soft:#232a26;--err:#ff8a80;--warn:#e3b341}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Tahoma,sans-serif;line-height:1.75;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto}
+h1{font-size:1.45rem;margin:10px 2px 2px;letter-spacing:-.01em}
+.sub{margin:0 2px 18px;color:var(--mut);font-size:.92rem}
+h2{font-size:1rem;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 5px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:11px 12px;border:1.5px solid transparent;border-radius:12px;background:var(--soft);color:var(--tx);font:inherit;font-size:16px;outline:none;transition:border-color .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--ac)}
+textarea{min-height:70px;resize:vertical}
+label:has(input[type=checkbox]){display:flex;gap:9px;align-items:center;color:var(--tx);font-size:.92rem}
+input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px;margin:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.row{grid-template-columns:1fr}}
+button{font:inherit;padding:12px 18px;border-radius:12px;border:1.5px solid var(--ac);background:var(--ac);color:var(--acx);cursor:pointer;font-weight:600}
+button.sec{background:transparent;color:var(--ac);font-weight:500}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,summary:focus-visible,.drop:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#start{flex:1}
+.keyrow{display:flex;gap:8px}.keyrow button{padding:0 14px;font-size:.85rem}
+.drop{display:block;margin:0;text-align:center;border:1.5px dashed var(--bd);border-radius:14px;padding:20px 12px;cursor:pointer;color:var(--mut)}
+.drop b{display:block;color:var(--tx);font-weight:600;word-break:break-all}
+.drop:hover{border-color:var(--ac)}
+.hint{font-size:.82rem;color:var(--mut)}
+details>summary{cursor:pointer;color:var(--ac);margin-top:14px;font-weight:500;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"‹";display:inline-block;margin-inline-end:7px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(-90deg)}
+details.card>summary{margin:0}
+.meta{display:flex;justify-content:space-between;align-items:baseline}
+#pct{font-size:2rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+#eta{font-size:.85rem;color:var(--mut)}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
+#fill{display:block;height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .4s}
+#log{font-size:.85rem;max-height:240px;overflow:auto;white-space:pre-wrap;margin-top:10px}
+#log .warn{color:var(--warn)}#log .err{color:var(--err)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+:root{--hero:#0f3d2f;--hero2:#8fe3bf;--ac:#0e7a5f}
+@media (prefers-color-scheme:dark){:root{--hero:#12342a;--ac:#5fd3b0}}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom));background:radial-gradient(900px 300px at 50% -80px,color-mix(in srgb,var(--ac) 12%,transparent),transparent),var(--bg)}
+h1,#pct,h2{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",Georgia,serif}
+h1{font-size:1.9rem;font-weight:700;margin-top:14px}
+h2{font-size:1.15rem;margin-bottom:2px}
+.card{border-radius:20px;padding:18px}
+.drop{border-radius:16px;padding:26px 12px;background:var(--soft);border-color:transparent;outline:1.5px dashed var(--bd);outline-offset:-1.5px}
+#scan{width:100%;margin-top:12px;padding:10px}
+.hero{background:var(--hero);border-color:transparent;color:#fff}
+.hero h2{color:rgba(255,255,255,.75);font-size:.9rem;font-weight:500}
+.hero #pct{font-size:3rem;line-height:1.1;font-weight:700}
+.hero #eta,.hero .hint{color:rgba(255,255,255,.72)}
+.hero .bar{background:rgba(255,255,255,.16);height:8px}
+.hero #fill{background:var(--hero2)}
+.hero button.sec{color:#fff;border-color:rgba(255,255,255,.35)}
+.dock{position:fixed;inset:auto 0 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd)}
+.dockin{max-width:620px;margin:0 auto;display:flex;gap:8px}
+.dockin button{padding:14px 18px;font-size:1.02rem}
+
+/* زجاج سائل خفيف: خلفية ثابتة بلا حركة، وتمويه على عناصر قليلة فقط */
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(420px 320px at 12% 6%,rgba(16,185,140,.30),transparent 70%),radial-gradient(380px 300px at 92% 28%,rgba(90,140,255,.24),transparent 70%),radial-gradient(440px 340px at 25% 96%,rgba(255,160,110,.20),transparent 70%)}
+.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 24px rgba(20,40,35,.07)}
+.dock{background:rgba(255,255,255,.6);border-top:1px solid rgba(255,255,255,.8)}
+.drop{background:rgba(255,255,255,.4);outline-color:rgba(14,122,95,.35)}
+input[type=text],input[type=password],input[type=number],textarea,select{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
+input[type=text]:focus,input[type=password]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--ac)}
+button:not(.sec){background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 85%,#fff),var(--ac));border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--ac) 30%,transparent)}
+button.sec{background:rgba(255,255,255,.4);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent)}
+.hero{background:linear-gradient(145deg,rgba(14,122,95,.94),rgba(9,50,42,.96));border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(10,60,48,.28)}
+.hero button.sec{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+.card,.dock{-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.hero{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-color-scheme:dark){
+body::before{background:radial-gradient(420px 320px at 12% 6%,rgba(16,185,140,.20),transparent 70%),radial-gradient(380px 300px at 92% 28%,rgba(90,140,255,.16),transparent 70%),radial-gradient(440px 340px at 25% 96%,rgba(255,160,110,.10),transparent 70%)}
+.card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 24px rgba(0,0,0,.30)}
+.dock{background:rgba(17,21,19,.62);border-top-color:rgba(255,255,255,.12)}
+.drop{background:rgba(255,255,255,.05)}
+input[type=text],input[type=password],input[type=number],textarea,select{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+input[type=text]:focus,input[type=password]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--ac)}
+button.sec{background:rgba(255,255,255,.06)}
+.hero button.sec{background:rgba(255,255,255,.12)}}
+@media (prefers-reduced-transparency:reduce){.card,.dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
+.revbox{max-height:160px;overflow:auto;padding:10px;border-radius:12px;background:rgba(120,140,135,.12);font-size:.9rem;white-space:pre-wrap;color:var(--mut)}
+#revTr{min-height:170px}
+</style>
+</head>
+<body>
+<main>
+<h1>مترجم الكتب</h1>
+<p class="sub">ترجمة أدبية فصيحة عبر Gemini API</p>
+
+<div class="card">
+  <label for="file" class="drop"><b id="fileName">اختر كتاباً</b><span>docx · epub · txt</span></label>
+  <input type="file" id="file" accept=".docx,.epub,.txt,.md" hidden>
+  <div class="hint" id="fileInfo"></div>
+
+  <label for="key">مفتاح API من Google AI Studio</label>
+  <div class="keyrow"><input type="password" id="key" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="eye">إظهار</button></div>
+  <div class="hint">يبقى المفتاح في متصفحك فقط، ويُرسَل إلى خوادم Google مباشرة.</div>
+
+</div>
+
+<div class="card">
+  <h2>الترجمة</h2>
+  <div class="row">
+    <div>
+      <label for="lang">اللغة الهدف</label>
+      <input type="text" id="lang" value="العربية الفصحى" autocomplete="off">
+    </div>
+    <div>
+      <label for="modelSel">النموذج</label>
+      <select id="modelSel"></select>
+    </div>
+  </div>
+  <input type="text" id="model" hidden placeholder="معرّف النموذج، مثل: gemini-2.5-flash" autocomplete="off" style="margin-top:8px">
+  <button type="button" class="sec" id="scan">فحص النماذج المتاحة لمفتاحي</button>
+  <div class="hint" id="scanInfo">يختبر كل النماذج معاً بطلب صغير (بضع ثوانٍ) ويُبقي ما يعمل فقط.</div>
+  <div class="hint">عند فشل النموذج يبقى التطبيق يعيد المحاولة معه حتى ينجح، ولا يتحوّل إلى نموذج آخر.</div>
+
+  <details>
+    <summary>تخصيص الترجمة</summary>
+    <div class="row">
+      <div><label for="style">أسلوب اللغة</label>
+        <select id="style">
+          <option value="literary" selected>فصحى أدبية بليغة</option>
+          <option value="classical">فصحى جزلة على نهج الأدباء الأوائل</option>
+          <option value="modern">فصحى معاصرة سلسة</option>
+        </select></div>
+      <div><label for="fidel">درجة الأمانة</label>
+        <select id="fidel">
+          <option value="balanced" selected>متوازنة (أمينة وجميلة)</option>
+          <option value="literal">قريبة من النص الأصلي</option>
+          <option value="free">حرّة أدبياً مع حفظ المعنى</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="genre">نوع الكتاب</label>
+        <select id="genre">
+          <option value="auto" selected>تلقائي</option>
+          <option value="novel">رواية / أدب</option>
+          <option value="history">تاريخ</option>
+          <option value="philosophy">فلسفة</option>
+          <option value="science">علمي / أكاديمي</option>
+          <option value="religion">ديني / روحاني</option>
+          <option value="biography">سيرة / مذكرات</option>
+          <option value="selfhelp">تطوير ذات / ثقافة عامة</option>
+        </select></div>
+      <div><label for="dialog">لغة الحوار</label>
+        <select id="dialog">
+          <option value="fusha" selected>فصحى راقية</option>
+          <option value="simple">فصحى مبسطة قريبة من الكلام</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="names">أسماء الأعلام</label>
+        <select id="names">
+          <option value="arabize" selected>تعريب بالحروف العربية</option>
+          <option value="arabize_latin">تعريب + الأصل اللاتيني عند أول ظهور</option>
+          <option value="keep">إبقاء الأصل اللاتيني</option>
+        </select></div>
+      <div><label for="digits">الأرقام</label>
+        <select id="digits">
+          <option value="western" selected>غربية 123</option>
+          <option value="indic">هندية ١٢٣</option>
+        </select></div>
+    </div>
+    <label for="tashkeel">التشكيل</label>
+    <select id="tashkeel">
+      <option value="none" selected>بلا تشكيل (إلا عند اللبس)</option>
+      <option value="ambiguous">تشكيل الكلمات الملتبسة والأعلام</option>
+    </select>
+    <label for="gloss">مسرد المصطلحات (سطر لكل مصطلح: الأصل = الترجمة)</label>
+    <textarea id="gloss" autocomplete="off" placeholder="Hogwarts = هوغورتس&#10;the Ministry = الوزارة"></textarea>
+    <button type="button" class="sec" id="autoGloss" style="width:100%;margin-top:8px">استخراج مسرد تلقائي من الكتاب</button>
+    <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها.</div>
+    <label><input type="checkbox" id="strict" checked> أكّد على الفصحى وتجنّب العامية والألفاظ الدخيلة</label>
+    <label><input type="checkbox" id="notes" checked> اجمع شروحات الكلمات في نهاية الكتاب (مرقّمة ومرتبطة بروابط)</label>
+  </details>
+
+  <label for="extra">تعليمات إضافية (اختياري)</label>
+  <textarea id="extra" autocomplete="off" placeholder="مثال: أبقِ أسماء الشخصيات بالحروف اللاتينية بين قوسين عند أول ظهور."></textarea>
+
+  <details>
+    <summary>إعدادات متقدمة</summary>
+    <div class="row">
+      <div><label for="chunk">حجم المقطع (حرف)</label><input type="number" id="chunk" value="6000" min="1500" max="20000"></div>
+      <div><label for="delay">الانتظار بين الطلبات (ثانية)</label><input type="number" id="delay" value="6" min="0" max="60"></div>
+    </div>
+    <div class="row">
+      <div><label for="maxout">أقصى مخرجات (توكن)</label><input type="number" id="maxout" value="16384" min="2048" max="65536"></div>
+      <div><label for="temp">درجة الحرارة</label><input type="number" id="temp" value="0.3" min="0" max="1" step="0.1"></div>
+    </div>
+    <label for="think">مستوى التفكير (الأسرع والأوفر للترجمة: منخفض)</label>
+    <select id="think">
+      <option value="low" selected>منخفض</option>
+      <option value="minimal">أدنى</option>
+      <option value="medium">متوسط</option>
+      <option value="high">عالٍ</option>
+      <option value="">افتراضي النموذج (لا يُرسَل)</option>
+    </select>
+    <label><input type="checkbox" id="rtl" checked> اتجاه الملف الناتج من اليمين إلى اليسار</label>
+    <label><input type="checkbox" id="safe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح في الواجهة البرمجية</label>
+  </details>
+
+</div>
+
+<div class="card hero">
+  <h2>التقدم</h2>
+  <div class="meta"><span id="pct">0%</span><span id="eta"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="hint" id="status">في انتظار ملف…</div>
+  <div class="btns">
+    <button id="dlDocx" class="sec" disabled>تنزيل docx</button>
+    <button id="reset" class="sec">مسح التقدم</button>
+    <button id="saveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
+    <button id="loadProg" class="sec" type="button">استئناف من ملف</button>
+    <input type="file" id="progFile" accept=".json,application/json" hidden>
+  </div>
+  <div class="hint" style="margin-top:10px">للخروج من المتصفح: احفظ «ملف الاستكمال»، وعند العودة اختر الكتاب نفسه ثم «استئناف من ملف».</div>
+</div>
+
+<details class="card" id="rev"><summary>مراجعة المقاطع وتعديلها</summary>
+  <div class="meta" style="margin-top:12px"><button class="sec" id="revPrev" type="button">السابق</button><span id="revNo">—</span><button class="sec" id="revNext" type="button">التالي</button></div>
+  <label>الأصل</label><div id="revSrc" class="revbox" dir="auto"></div>
+  <label for="revTr">الترجمة (يمكنك تعديلها مباشرة)</label>
+  <textarea id="revTr" dir="rtl"></textarea>
+  <div class="btns"><button class="sec" id="revRe" type="button">إعادة ترجمة هذا المقطع</button></div>
+  <div class="hint" id="revInfo"></div>
+</details>
+
+<details class="card"><summary>سجل العمليات</summary><div id="log"></div></details>
+</main>
+
+<div class="dock"><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" class="sec" disabled>إيقاف</button></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let paras = [], baseName = 'book', chunks = [], results = [], stopFlag = false, running = false, failedParas = 0;
+
+class Fatal extends Error {}
+class Stopped extends Error {}
+
+function log(msg, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  $('log').appendChild(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- قراءة الملفات ---------- */
+async function readDocx(buf) {
+  const zip = await JSZip.loadAsync(buf);
+  const xml = await zip.file('word/document.xml').async('string');
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const out = [];
+  for (const p of doc.getElementsByTagName('w:p')) {
+    let t = '';
+    for (const n of p.getElementsByTagName('*')) {
+      if (n.nodeName === 'w:t') t += n.textContent;
+      else if (n.nodeName === 'w:tab') t += '\t';
+      else if (n.nodeName === 'w:br') t += '\n';
+    }
+    t = t.trim();
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+function resolvePath(base, href) {
+  const parts = (base ? base + '/' : '') + decodeURIComponent(href.split('#')[0]);
+  const st = [];
+  for (const s of parts.split('/')) {
+    if (s === '..') st.pop(); else if (s && s !== '.') st.push(s);
+  }
+  return st.join('/');
+}
+
+async function readEpub(buf) {
+  const zip = await JSZip.loadAsync(buf);
+  const cont = new DOMParser().parseFromString(await zip.file('META-INF/container.xml').async('string'), 'application/xml');
+  const opfPath = cont.getElementsByTagName('rootfile')[0].getAttribute('full-path');
+  const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : '';
+  const opf = new DOMParser().parseFromString(await zip.file(opfPath).async('string'), 'application/xml');
+  const manifest = {};
+  for (const it of opf.getElementsByTagName('item')) manifest[it.getAttribute('id')] = it.getAttribute('href');
+  const out = [];
+  for (const ref of opf.getElementsByTagName('itemref')) {
+    const href = manifest[ref.getAttribute('idref')];
+    if (!href) continue;
+    const f = zip.file(resolvePath(opfDir, href));
+    if (!f) continue;
+    const html = await f.async('string');
+    let d = new DOMParser().parseFromString(html, 'application/xhtml+xml');
+    if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(html, 'text/html');
+    const nodes = d.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote');
+    for (const n of nodes) {
+      if (n.tagName.toLowerCase() === 'blockquote' && n.querySelector('p')) continue;
+      const t = n.textContent.replace(/\s+/g, ' ').trim();
+      if (t) out.push(t);
+    }
+  }
+  return out;
+}
+
+function readText(str) {
+  return str.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+}
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('status').textContent = 'جارٍ قراءة الملف…';
+  try {
+    const ext = f.name.split('.').pop().toLowerCase();
+    baseName = f.name.replace(/\.[^.]+$/, '');
+    $('fileName').textContent = f.name; fileKey = 'bt_prog:' + f.name + ':' + f.size;
+    if (ext === 'docx') paras = await readDocx(await f.arrayBuffer());
+    else if (ext === 'epub') paras = await readEpub(await f.arrayBuffer());
+    else paras = readText(await f.text());
+    results = []; chunks = []; failedParas = 0;
+    const words = paras.join(' ').split(/\s+/).length;
+    $('fileInfo').textContent = `${paras.length} فقرة، نحو ${words.toLocaleString('ar')} كلمة.`;
+    $('status').textContent = 'جاهز.';
+    $('start').disabled = paras.length === 0;
+    $('dlDocx').disabled = true;
+    setProgress(0, 1); $('eta').textContent = ''; tryRestore();
+    log(`تمت قراءة «${f.name}».`);
+  } catch (err) {
+    log('تعذّرت قراءة الملف: ' + err.message, 'err');
+    $('status').textContent = 'فشلت القراءة.';
+  }
+});
+
+/* ---------- التقسيم ---------- */
+function splitSentences(p) {
+  return p.split(/(?<=[.!?…。！？])\s+/).filter(Boolean);
+}
+
+function makeChunks(list, max) {
+  const flat = [];
+  for (const p of list) {
+    if (p.length <= max) { flat.push(p); continue; }
+    let cur = '';
+    for (const s of splitSentences(p)) {
+      if ((cur + ' ' + s).length > max && cur) { flat.push(cur); cur = s; }
+      else cur = cur ? cur + ' ' + s : s;
+    }
+    if (cur) flat.push(cur);
+  }
+  const out = [];
+  let cur = [], len = 0;
+  for (const p of flat) {
+    if (len + p.length > max && cur.length) { out.push(cur); cur = []; len = 0; }
+    cur.push(p); len += p.length;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+/* ---------- استدعاء Gemini ---------- */
+const OPT = {
+  style: {
+    literary: 'Eloquent literary Modern Standard Arabic (الفصحى الأدبية البليغة): elevated, rhythmic, rich in precise and expressive vocabulary, in the manner of a master Arabic prose stylist.',
+    classical: 'Majestic classical-leaning Arabic (فصحى جزلة على نهج كبار الأدباء): robust diction, balanced parallel clauses (سجع خفيف غير متكلَّف عند المناسبة), rhetorical grace (تشبيه واستعارة وكناية) wherever the original invites it.',
+    modern: 'Fluent, polished contemporary Modern Standard Arabic (فصحى معاصرة سلسة): still literary and correct, but lighter and more direct than classical prose.'
+  },
+  fidel: {
+    balanced: 'Balance fidelity and elegance: keep every idea and image of the original, but recast the syntax into natural, beautiful Arabic.',
+    literal: 'Stay very close to the original wording and sentence order; sacrifice some elegance for precision, yet keep the Arabic correct and readable.',
+    free: 'Allow yourself literary freedom in phrasing and sentence construction to achieve maximum beauty in Arabic, while never changing, adding or dropping any meaning.'
+  },
+  genre: {
+    auto: '',
+    novel: 'The book is a novel/fiction: preserve narrative voice, atmosphere, suspense and each character\'s distinct manner of speech.',
+    history: 'The book is historical: use dignified historiographic diction and established Arabic forms of historical names, places and titles.',
+    philosophy: 'The book is philosophical: use the established Arabic philosophical terminology (المصطلح الفلسفي المستقر) and preserve the rigor of the argument.',
+    science: 'The book is scientific/academic: use the standard Arabic scientific terms (as in Arabic Academy lexicons), precise and unambiguous, in a clear formal style.',
+    religion: 'The book is religious/spiritual: use a reverent register and the established Arabic religious vocabulary.',
+    biography: 'The book is a biography/memoir: preserve the personal voice and the emotional tone of the narrator.',
+    selfhelp: 'The book is non-fiction for general readers: keep it clear, persuasive and elegant, without slang.'
+  },
+  dialog: {
+    fusha: 'Render dialogue in fully correct fusha too, but suited to each speaker (a soldier does not speak like a scholar).',
+    simple: 'Render dialogue in simple, natural-sounding fusha (فصحى مبسطة قريبة من لسان المتكلم), never in colloquial dialect.'
+  },
+  names: {
+    arabize: 'Transliterate personal and place names into Arabic script, and use the established Arabic form when one exists.',
+    arabize_latin: 'Transliterate names into Arabic script and, at first appearance only, put the original Latin spelling in parentheses.',
+    keep: 'Keep personal names in their original Latin spelling; translate everything else.'
+  },
+  digits: {
+    western: 'Write numbers with Western digits (0-9).',
+    indic: 'Write numbers with Arabic-Indic digits (٠-٩).'
+  },
+  tashkeel: {
+    none: 'Do not add diacritics (تشكيل) except where omitting them would create real ambiguity.',
+    ambiguous: 'Add diacritics (تشكيل) on ambiguous words, rare words and foreign names so the reader pronounces them correctly.'
+  }
+};
+
+function systemPrompt() {
+  const lang = $('lang').value.trim() || 'العربية الفصحى';
+  const isAr = /عرب|arab/i.test(lang);
+  let s = `You are a distinguished literary translator and a master of the target language. Translate the user's text into ${lang}.
+Core rules:
+- Translate faithfully and completely. Do not summarize, omit, soften, moralize or add commentary. The text is a published book and the translation is for personal reading.
+- Keep the literary tone, style and register of the original.
+- Keep paragraph structure: output the same number of paragraphs, separated by one blank line.
+- If a "previous passage" is provided, use it only for continuity of names and terminology; never translate it again.
+- Keep names, terms and wording consistent throughout the whole book.
+- Output only the translation, with no notes, headings or explanations (the only exception is the {{...}} explanation markers described below, when enabled).`;
+
+  if (isAr) {
+    s += `
+
+Arabic style requirements (very important):
+- Target style: ${OPT.style[$('style').value] || OPT.style.literary}
+- ${OPT.fidel[$('fidel').value] || OPT.fidel.balanced}
+- Write in correct, eloquent fusha (الفصحى) only. Choose the precise, expressive, rhetorically rich word (المفردة البليغة) rather than the flat or common one; avoid repetition by using apt synonyms and varied sentence openings.
+- Never translate word by word. Recast every sentence in authentic Arabic syntax and rhythm (use the verbal and nominal sentence where each reads best, proper connectors such as الفاء والواو وثمّ وحتى), and avoid foreign-sounding structures (calques) and awkward literalism.
+- Use rhetorical devices (تشبيه، استعارة، كناية، طباق، جناس) only where the original supports them or they carry its meaning; never add ideas that are not in the original.
+- Prefer established Arabic equivalents for terms and concepts. ${$('strict').checked ? 'Strictly avoid colloquial words, dialectal forms, slang and unnecessary foreign loanwords or Arabized foreign words wherever a precise fusha equivalent exists.' : ''}
+- Use Arabic punctuation (، ؛ ؟) and guillemets «» for quotations.
+- ${OPT.dialog[$('dialog').value] || OPT.dialog.fusha}
+- ${OPT.names[$('names').value] || OPT.names.arabize}
+- ${OPT.digits[$('digits').value] || OPT.digits.western}
+- ${OPT.tashkeel[$('tashkeel').value] || OPT.tashkeel.none}`;
+    const g = OPT.genre[$('genre').value];
+    if (g) s += '\n- ' + g;
+  }
+
+  const gl = $('gloss').value.trim();
+  if (gl) s += `\n\nMandatory glossary (always translate these terms exactly as given, "source = translation"):\n${gl}`;
+  const extra = $('extra').value.trim();
+  if (extra) s += '\n\nAdditional instructions from the user:\n- ' + extra;
+  if ($('notes').checked) {
+    s += `\n\nExplanation markers (mandatory format): whenever a word, term, archaic or rare expression, foreign word or cultural reference needs explaining for the reader, keep the translated text clean and put the marker {{explanation}} immediately after that word, for example: "... الكيمياء{{علم قديم يبحث في تحويل المعادن إلى ذهب}} ...". Rules: the explanation is brief (one or two sentences), written in the target language, and free of spoilers. Never number the markers yourself. Never use parenthetical glosses, footnote symbols, or notes at the end of a paragraph or of the passage. Do not explain the same term twice within one passage. Use double curly braces for nothing else. If the user's additional instructions ask for explanations of words, this marker format is the only way to deliver them.`;
+  }
+  return s;
+}
+
+function getModel() {
+  const sel = $('modelSel').value;
+  return (sel === '__custom' ? $('model').value.trim() : sel) || modelList[0].id;
+}
+
+const noSysModels = new Set();
+
+async function waitStop(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (stopFlag) throw new Stopped();
+    await sleep(Math.max(0, Math.min(500, end - Date.now())));
+  }
+}
+
+async function callGemini(text, ctx) {
+  const model = getModel();
+  const key = $('key').value.trim();
+  let userText = '';
+  if (ctx && ctx.src) {
+    userText += `[Previous passage, for continuity only — do not translate]\nSource: ${ctx.src}\nTranslation: ${ctx.tr}\n\n[Text to translate]\n`;
+  }
+  userText += text;
+  const sys = sysOverride || systemPrompt();
+
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: userText }] }],
+    generationConfig: {
+      temperature: parseFloat($('temp').value) || 0.3,
+      maxOutputTokens: parseInt($('maxout').value, 10) || 16384
+    }
+  };
+  const mergeSys = () => {
+    delete body.systemInstruction;
+    body.contents[0].parts[0].text = sys + '\n\n==========\n\n' + userText;
+  };
+  if (noSysModels.has(model)) mergeSys();
+  else body.systemInstruction = { parts: [{ text: sys }] };
+
+  const think = $('think').value;
+  if (think) body.generationConfig.thinkingConfig = { thinkingLevel: think };
+  if ($('safe').checked) {
+    body.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+      .map(c => ({ category: c, threshold: 'BLOCK_NONE' }));
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  // يعيد المحاولة مع النموذج نفسه بلا نهاية حتى ينجح أو تضغط «إيقاف»
+  for (let attempt = 1; ; attempt++) {
+    if (stopFlag) throw new Stopped();
+    const backoff = Math.min(8000 * attempt, 60000);
+    if (attempt > maxTries) throw new Fatal('تعذّر إكمال الطلب الآن، حاول لاحقاً.');
+    let res, data;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body)
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (e) {
+      log(`خطأ شبكة (محاولة ${attempt}): ${e.message} — إعادة المحاولة بعد ${backoff / 1000} ث.`, 'warn');
+      await waitStop(backoff);
+      continue;
+    }
+
+    if (!res.ok) {
+      const msg = (data.error && data.error.message) || res.statusText;
+      if (res.status === 429) {
+        if (/per ?day|daily/i.test(msg)) {
+          if (maxTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر المزوّد.');
+          log('الحصة اليومية منتهية. سأعيد المحاولة كل 5 دقائق مع نفس النموذج (اضغط إيقاف للخروج، والتقدم محفوظ).', 'warn');
+          await waitStop(300000);
+        } else {
+          const w = Math.min(20000 * attempt, 120000);
+          log(`تجاوز حد الطلبات، انتظار ${w / 1000} ثانية…`, 'warn');
+          await waitStop(w);
+        }
+        continue;
+      }
+      if (res.status >= 500 || res.status === 408) {
+        log(`خطأ خادم ${res.status} (${model}): ${msg} — سأبقى أحاول بعد ${backoff / 1000} ث (محاولة ${attempt}).`, 'warn');
+        await waitStop(backoff);
+        continue;
+      }
+      if (res.status === 400 && /thinking/i.test(msg) && body.generationConfig.thinkingConfig) {
+        log('النموذج لا يقبل إعداد التفكير، سيُرسَل الطلب بدونه.', 'warn');
+        delete body.generationConfig.thinkingConfig;
+        continue;
+      }
+      if (res.status === 400 && /(system|developer) ?instruction/i.test(msg) && body.systemInstruction) {
+        log('النموذج لا يدعم تعليمات النظام، سأضمّنها في نص الطلب.', 'warn');
+        noSysModels.add(model);
+        mergeSys();
+        continue;
+      }
+      if (res.status === 400 && /safety|block/i.test(msg)) return { status: 'blocked', reason: msg };
+      throw new Fatal(`خطأ ${res.status}: ${msg}`);
+    }
+
+    if (data.promptFeedback && data.promptFeedback.blockReason) {
+      return { status: 'blocked', reason: 'prompt:' + data.promptFeedback.blockReason };
+    }
+    const cand = data.candidates && data.candidates[0];
+    if (!cand) return { status: 'blocked', reason: 'no-candidates' };
+    const out = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('').trim();
+    const fr = cand.finishReason;
+    if (fr === 'STOP' && out) return { status: 'ok', text: out };
+    if (fr === 'MAX_TOKENS') return { status: 'blocked', reason: 'MAX_TOKENS' };
+    return { status: 'blocked', reason: fr || 'empty' };
+  }
+}
+
+let sysOverride = null, maxTries = Infinity;
+const callLLM = (t, c) => callGemini(t, c);
+
+async function translateRobust(list, ctx) {
+  if (stopFlag) throw new Stopped();
+  const r = await callLLM(list.join('\n\n'), ctx);
+  if (r.status === 'ok') return r.text;
+  log(`تعذّر مقطع (${r.reason}) — يُقسَّم إلى أصغر…`, 'warn');
+  if (list.length > 1) {
+    const m = Math.ceil(list.length / 2);
+    const a = await translateRobust(list.slice(0, m), ctx);
+    const b = await translateRobust(list.slice(m), ctx);
+    return a + '\n\n' + b;
+  }
+  const p = list[0];
+  const parts = splitSentences(p);
+  if (parts.length > 1) {
+    const m = Math.ceil(parts.length / 2);
+    const a = await translateRobust([parts.slice(0, m).join(' ')], ctx);
+    const b = await translateRobust([parts.slice(m).join(' ')], ctx);
+    return a + ' ' + b;
+  }
+  failedParas++;
+  log('تعذّرت ترجمة فقرة وتُركت بأصلها.', 'err');
+  return `[⚠ لم تُترجم بسبب: ${r.reason}]\n${p}`;
+}
+
+/* ---------- قائمة النماذج وفحصها ---------- */
+const GEM = 'https://generativelanguage.googleapis.com/v1beta/models';
+const BASE_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
+let modelList = BASE_MODELS.map(id => ({ id, st: '' }));
+try {
+  const m = JSON.parse(localStorage.getItem('bt_models_gemini') || localStorage.getItem('bt_models') || 'null');
+  if (Array.isArray(m) && m.length) modelList = m;
+} catch (e) {}
+function renderModels(selected) {
+  const sel = $('modelSel'); sel.innerHTML = '';
+  modelList.forEach(m => {
+    const o = document.createElement('option'); o.value = m.id;
+    o.textContent = (m.st === 'ok' ? '✓ ' : m.st === 'busy' ? '⚠ ' : '') + m.id; sel.appendChild(o);
+  });
+  const c = document.createElement('option'); c.value = '__custom'; c.textContent = 'آخر… (اكتب المعرّف يدوياً)'; sel.appendChild(c);
+  sel.value = [...sel.options].some(o => o.value === selected) ? selected : sel.options[0].value;
+  syncModelBox();
+}
+async function probe(id, key) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  try {
+    const res = await fetch(`${GEM}/${encodeURIComponent(id)}:generateContent`, {
+      method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 8 } })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return 'ok';
+    const msg = (data.error && data.error.message) || '';
+    if (res.status === 400 && /api key/i.test(msg)) return 'badkey';
+    if (res.status === 429) return /limit: ?0/i.test(msg) ? 'no' : 'busy';
+    if ([400, 403, 404].includes(res.status)) return 'no';
+    return 'busy';
+  } catch (e) { return 'busy'; } finally { clearTimeout(tm); }
+}
+$('scan').addEventListener('click', async () => {
+  const key = $('key').value.trim(), info = $('scanInfo'), btn = $('scan');
+  if (!key) { info.textContent = 'ألصق المفتاح أولاً.'; return; }
+  btn.disabled = true;
+  try {
+    info.textContent = 'جلب قائمة النماذج…';
+    const listed = new Set();
+    try {
+      let tok = '';
+      do {
+        const r = await fetch(`${GEM}?pageSize=200` + (tok ? '&pageToken=' + tok : ''), { headers: { 'x-goog-api-key': key } });
+        const d = await r.json();
+        if (!r.ok) throw new Error((d.error && d.error.message) || r.status);
+        (d.models || []).forEach(m => {
+          if ((m.supportedGenerationMethods || []).includes('generateContent')) listed.add((m.name || '').replace('models/', ''));
+        });
+        tok = d.nextPageToken || '';
+      } while (tok);
+    } catch (e) { info.textContent = 'تعذّر جلب القائمة: ' + e.message; return; }
+    const skip = /embed|tts|image|live|audio|imagen|veo|robotics|computer|research|gemini-4-(carbon|argon|neon)|pro-preview|3\.1-pro/i;
+    const extra = [...listed].filter(id => !BASE_MODELS.includes(id) && !skip.test(id) &&
+      (/^gemma-/.test(id) || /^gemini-[\d.]+-flash(-lite)?(-preview)?$/.test(id)));
+    const cands = [...BASE_MODELS.filter(id => listed.has(id)), ...extra].slice(0, 14);
+    if (!cands.length) { info.textContent = 'لا توجد نماذج مناسبة في حسابك.'; return; }
+    let done = 0;
+    const sts = await Promise.all(cands.map(id => probe(id, key).then(st => { info.textContent = `فحص ${++done}/${cands.length}…`; return st; })));
+    if (sts.includes('badkey')) { info.textContent = 'المفتاح غير صالح.'; return; }
+    const keep = cands.map((id, i) => ({ id, st: sts[i] })).filter(m => m.st !== 'no');
+    if (!keep.some(m => m.st === 'ok')) { info.textContent = 'لم ينجح أي نموذج الآن؛ أبقيت القائمة كما هي. جرّب لاحقاً.'; return; }
+    keep.sort((x, y) => (y.st === 'ok') - (x.st === 'ok'));
+    modelList = keep;
+    try { localStorage.setItem('bt_models_gemini', JSON.stringify(keep)); } catch (e) {}
+    renderModels($('modelSel').value);
+    saveSettings();
+    info.textContent = `يعمل ${keep.filter(m => m.st === 'ok').length} نموذجاً (✓)، وحُذف ${cands.length - keep.length} لا يعمل. ⚠ = مشغول مؤقتاً.`;
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
+const SAVED = ['notes', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+  'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
+function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
+function saveSettings() {
+  try {
+    const o = {};
+    SAVED.forEach(id => { const el = $(id); o[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    localStorage.setItem('bt_settings', JSON.stringify(o));
+  } catch (e) { /* التخزين غير متاح */ }
+}
+function loadSettings() {
+  try {
+    const o = JSON.parse(localStorage.getItem('bt_settings') || '{}');
+    SAVED.forEach(id => {
+      if (!(id in o)) return;
+      const el = $(id);
+      if (el.type === 'checkbox') el.checked = !!o[id];
+      else if (el.tagName === 'SELECT') { if ([...el.options].some(op => op.value === o[id])) el.value = o[id]; }
+      else el.value = o[id];
+    });
+  } catch (e) { /* تجاهل */ }
+}
+renderModels();
+loadSettings();
+syncModelBox();
+$('modelSel').addEventListener('change', syncModelBox);
+SAVED.forEach(id => { $(id).addEventListener('change', saveSettings); $(id).addEventListener('input', saveSettings); });
+
+/* ---------- التقدم والحفظ ---------- */
+let fileKey = '', wl = null, saveWarned = false;
+function setProgress(d, t) {
+  const p = t ? Math.round(d / t * 100) : 0;
+  $('fill').style.width = p + '%'; $('pct').textContent = p + '%';
+  document.title = d && d < t ? `(${d}/${t}) مترجم الكتب` : 'مترجم الكتب';
+}
+function saveProgress() {
+  try { localStorage.setItem(fileKey, JSON.stringify({ max: chunks.maxUsed, results, failed: failedParas })); }
+  catch (e) { if (!saveWarned) { saveWarned = true; log('تعذّر حفظ التقدم تلقائياً؛ نزّل الملف دورياً.', 'warn'); } }
+}
+function applyProgress(sv) {
+  if (!sv || !Array.isArray(sv.results)) return false;
+  const c = makeChunks(paras, sv.max);
+  if (c.length !== sv.results.length) return false;
+  const n = sv.results.filter(r => r !== null).length;
+  if (!n) return false;
+  chunks = c; chunks.maxUsed = sv.max; results = sv.results; failedParas = sv.failed || 0;
+  $('chunk').value = sv.max;
+  setProgress(n, chunks.length);
+  $('dlDocx').disabled = false;
+  $('status').textContent = `استُعيد تقدم محفوظ (${n} من ${chunks.length}). اضغط ابدأ للمتابعة.`;
+  log(`استُعيد التقدم: ${n}/${chunks.length}.`);
+  return true;
+}
+function tryRestore() {
+  try { applyProgress(JSON.parse(localStorage.getItem(fileKey) || 'null')); } catch (e) { /* تجاهل */ }
+}
+function applySettings(o) {
+  if (!o) return;
+  SAVED.forEach(id => {
+    if (!(id in o)) return;
+    const el = $(id);
+    if (el.type === 'checkbox') el.checked = !!o[id];
+    else if (el.tagName === 'SELECT') { if ([...el.options].some(op => op.value === o[id])) el.value = o[id]; }
+    else el.value = o[id];
+  });
+  syncModelBox(); saveSettings();
+}
+$('saveProg').addEventListener('click', () => {
+  if (!paras.length || !results.some(r => r !== null)) { $('status').textContent = 'لا يوجد تقدم لحفظه بعد.'; return; }
+  const st = {};
+  SAVED.forEach(id => { const el = $(id); st[id] = el.type === 'checkbox' ? el.checked : el.value; });
+  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st })], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = (baseName || 'book') + '-progress.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  log('حُفظ ملف الاستكمال. احتفظ به مع الكتاب الأصلي.');
+});
+$('loadProg').addEventListener('click', () => $('progFile').click());
+$('progFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!paras.length) { $('status').textContent = 'اختر الكتاب الأصلي أولاً، ثم استأنف من الملف.'; return; }
+  try {
+    const sv = JSON.parse(await f.text());
+    if (!applyProgress(sv)) throw new Error('mismatch');
+    applySettings(sv.settings); saveProgress();
+    if (sv.name !== fileKey) log('تنبيه: اسم الكتاب أو حجمه يختلف عمّا حُفظ، لكن عدد المقاطع متطابق فتمت المتابعة.', 'warn');
+  } catch (err) { $('status').textContent = 'الملف لا يطابق هذا الكتاب أو تالف. تأكد من اختيار الكتاب الأصلي نفسه.'; }
+});
+async function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock) wl = await navigator.wakeLock.request('screen');
+    else if (wl) { await wl.release(); wl = null; }
+  } catch (e) { /* غير مدعوم */ }
+}
+document.addEventListener('visibilitychange', () => { if (running && document.visibilityState === 'visible') keepAwake(true); });
+window.addEventListener('beforeunload', e => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+$('eye').addEventListener('click', () => {
+  const k = $('key'), show = k.type === 'password';
+  k.type = show ? 'text' : 'password'; $('eye').textContent = show ? 'إخفاء' : 'إظهار';
+});
+$('reset').addEventListener('click', () => {
+  if (running) return;
+  if (!confirm('سيُمسح التقدم المحفوظ لهذا الكتاب. متابعة؟')) return;
+  try { localStorage.removeItem(fileKey); } catch (e) {}
+  results = []; chunks = []; failedParas = 0;
+  setProgress(0, 1); $('eta').textContent = ''; $('dlDocx').disabled = true;
+  $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…';
+});
+
+/* ---------- التشغيل ---------- */
+$('start').addEventListener('click', async () => {
+  if (running) return;
+  if (!$('key').value.trim()) { log('أدخل مفتاح API أولاً.', 'err'); return; }
+  const max = parseInt($('chunk').value, 10) || 6000;
+  if (!chunks.length || chunks.maxUsed !== max) {
+    chunks = makeChunks(paras, max); chunks.maxUsed = max; results = new Array(chunks.length).fill(null);
+  }
+  running = true; stopFlag = false; keepAwake(true);
+  const t0 = Date.now(); let done0 = 0;
+  $('start').disabled = true; $('stop').disabled = false;
+  const delay = (parseFloat($('delay').value) || 0) * 1000;
+  let first = true;
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      if (results[i] !== null) continue;
+      if (stopFlag) throw new Stopped();
+      $('status').textContent = `المقطع ${i + 1} من ${chunks.length}`;
+      if (!first && delay) await sleep(delay);
+      first = false;
+      let ctx = null;
+      if (i > 0 && results[i - 1]) {
+        ctx = { src: chunks[i - 1].join('\n').slice(-500), tr: results[i - 1].slice(-500) };
+      }
+      results[i] = await translateRobust(chunks[i], ctx);
+      saveProgress(); done0++;
+      const dn = results.filter(r => r !== null).length, left = chunks.length - dn;
+      setProgress(dn, chunks.length);
+      $('eta').textContent = left ? `المتبقي نحو ${Math.max(1, Math.ceil((Date.now() - t0) / done0 * left / 60000))} دقيقة` : '';
+      log(`✓ المقطع ${i + 1}/${chunks.length}`);
+      $('dlDocx').disabled = false;
+    }
+    $('status').textContent = failedParas ? `اكتملت الترجمة (${failedParas} فقرة تُركت بأصلها).` : 'اكتملت الترجمة.';
+    log('انتهى. يمكنك تنزيل الملف.');
+  } catch (e) {
+    if (e instanceof Stopped) { $('status').textContent = 'أُوقفت. اضغط ابدأ للمتابعة من حيث توقفت.'; log('أُوقفت.', 'warn'); }
+    else { $('status').textContent = 'توقفت بسبب خطأ.'; log(e.message, 'err'); }
+  } finally {
+    running = false; keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
+  }
+});
+
+$('stop').addEventListener('click', () => { stopFlag = true; $('stop').disabled = true; });
+
+/* ---------- التنزيل ---------- */
+function fullParagraphs() {
+  return results.filter(r => r !== null).join('\n\n').split(/\n+/).map(s => s.trim()).filter(Boolean);
+}
+function save(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+
+/* ---------- الشروحات: ترقيم عام وروابط ---------- */
+const NOTE_RE = /\{\{([^{}]+?)\}\}/g;
+let NOTES = [];
+const num = n => ($('digits').value === 'indic' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n));
+function splitNotes(text) {
+  const segs = []; let last = 0, m;
+  NOTE_RE.lastIndex = 0;
+  while ((m = NOTE_RE.exec(text))) {
+    const before = text.slice(last, m.index).replace(/\s+$/, '');
+    if (before) segs.push({ t: before });
+    NOTES.push(m[1].replace(/^\s*(شرح|ملاحظة|note)\s*[:：]\s*/i, '').trim());
+    segs.push({ n: NOTES.length });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) segs.push({ t: text.slice(last) });
+  return segs;
+}
+
+$('dlDocx').addEventListener('click', async () => {
+  const rtl = $('rtl').checked; NOTES = [];
+  const body = fullParagraphs().map(p => {
+    const plain = p.replace(NOTE_RE, '').trim(), h = plain.length < 80 && HEAD.test(plain);
+    return h ? pXml(plain, { rtl, head: true, pb: /^(الفصل|الباب|الجزء)/.test(plain) }) : pXml(p, { rtl, notes: true });
+  }).join('') + notesXml(rtl);
+  await saveDocx(body, rtl, baseName + '_translated.docx');
+});
+const HEAD = /^(الفصل|الباب|الجزء|القسم|الكتاب|المقدمة|الخاتمة|تمهيد|تصدير|الملحق|إهداء)(\s|$|[:.\-–—،])/;
+function rXml(t, o = {}) {
+  const sz = o.sz || 28;
+  return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.sup ? '<w:vertAlign w:val="superscript"/>' : ''}${o.rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+}
+function pXml(t, o = {}) {
+  const sz = o.head ? 36 : o.gray ? 22 : 28;
+  const base = { sz, b: o.head, color: o.gray ? '6B7280' : '', rtl: o.rtl };
+  let runs = '';
+  if (o.notes) {
+    splitNotes(t).forEach(g => {
+      if (g.n) runs += `<w:bookmarkStart w:id="${1000 + g.n}" w:name="ref${g.n}"/><w:bookmarkEnd w:id="${1000 + g.n}"/><w:hyperlink w:anchor="fn${g.n}" w:history="1">${rXml(num(g.n), { ...base, sup: true, b: true, color: '1F6B4A' })}</w:hyperlink>`;
+      else runs += rXml(g.t, base);
+    });
+  } else runs = rXml(t, base);
+  return `<w:p><w:pPr>${o.pb ? '<w:pageBreakBefore/>' : ''}${o.rtl ? '<w:bidi/>' : ''}<w:spacing w:after="${o.head ? 240 : 160}" w:line="360" w:lineRule="auto"/>${o.head ? '<w:jc w:val="center"/><w:outlineLvl w:val="0"/>' : ''}</w:pPr>${runs}</w:p>`;
+}
+function notesXml(rtl) {
+  if (!NOTES.length) return '';
+  let x = pXml('الشروحات', { rtl, head: true, pb: true });
+  NOTES.forEach((t, i) => {
+    const n = i + 1, o = { rtl, sz: 26 };
+    x += `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="140" w:line="340" w:lineRule="auto"/></w:pPr><w:bookmarkStart w:id="${2000 + n}" w:name="fn${n}"/><w:bookmarkEnd w:id="${2000 + n}"/>` +
+      rXml(num(n) + '. ', { ...o, b: true, color: '1F6B4A' }) + rXml(t + ' ', o) +
+      `<w:hyperlink w:anchor="ref${n}" w:history="1">${rXml('↩', { ...o, color: '1F6B4A' })}</w:hyperlink></w:p>`;
+  });
+  return x;
+}
+async function saveDocx(body, rtl, name) {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
+  save(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
+}
+
+/* ---------- المسرد التلقائي ---------- */
+$('autoGloss').addEventListener('click', async () => {
+  const info = $('glossInfo'), btn = $('autoGloss');
+  if (!paras.length) { info.textContent = 'اختر الكتاب أولاً.'; return; }
+  if (!$('key').value.trim()) { info.textContent = 'أدخل مفتاح API أولاً.'; return; }
+  if (running) { info.textContent = 'انتظر حتى تتوقف الترجمة الجارية.'; return; }
+  btn.disabled = true; info.textContent = 'جارٍ قراءة عيّنات من الكتاب…';
+  const n = 6, per = 2500, step = Math.max(1, Math.floor(paras.length / n));
+  let sample = '';
+  for (let i = 0; i < n; i++) {
+    let len = 0;
+    for (let j = i * step; j < paras.length && len < per; j++) { sample += paras[j] + '\n\n'; len += paras[j].length; }
+  }
+  const lang = $('lang').value.trim() || 'العربية الفصحى';
+  sysOverride = `You build a translation glossary for a book. Read the excerpts and list the recurring proper names (people, places, organizations), titles, and special or invented terms that must be translated consistently into ${lang}. Output ONLY lines in the exact form "source = translation", at most 60 lines, no numbering, no commentary.` +
+    (/عرب|arab/i.test(lang) ? ' Use the established Arabic form of each name when one exists, otherwise a clear Arabic transliteration; give eloquent fusha equivalents for terms.' : '');
+  maxTries = 3; stopFlag = false;
+  try {
+    const r = await callLLM(sample, null);
+    if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
+    const have = new Set($('gloss').value.split('\n').map(l => l.split('=')[0].trim().toLowerCase()).filter(Boolean));
+    const add = r.text.split('\n').map(l => l.replace(/^[-*•\d.\s]+/, '').trim()).filter(l => /^.{1,80}\s=\s.{1,80}$/.test(l))
+      .filter(l => !have.has(l.split('=')[0].trim().toLowerCase()));
+    if (!add.length) { info.textContent = 'لم أجد مصطلحات جديدة.'; return; }
+    $('gloss').value = ($('gloss').value.trim() ? $('gloss').value.trim() + '\n' : '') + add.join('\n');
+    saveSettings();
+    info.textContent = `أُضيف ${add.length} مصطلحاً. راجعها وعدّل ما تشاء قبل البدء.`;
+  } catch (e) { info.textContent = e.message || 'تعذّر الاستخراج.'; }
+  finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
+});
+
+/* ---------- مراجعة المقاطع ---------- */
+let revIdx = 0;
+function renderReview() {
+  if (!chunks.length) { $('revNo').textContent = 'لا توجد مقاطع بعد'; $('revSrc').textContent = ''; $('revTr').value = ''; return; }
+  revIdx = Math.max(0, Math.min(revIdx, chunks.length - 1));
+  $('revNo').textContent = `المقطع ${revIdx + 1} / ${chunks.length}`;
+  $('revSrc').textContent = chunks[revIdx].join('\n\n');
+  $('revTr').value = results[revIdx] || '';
+  $('revInfo').textContent = results[revIdx] === null ? 'لم يُترجم بعد.' : '';
+}
+$('rev').addEventListener('toggle', () => {
+  if (!$('rev').open) return;
+  const d = results.findIndex(r => r === null);
+  revIdx = d < 0 ? chunks.length - 1 : Math.max(0, d - 1);
+  renderReview();
+});
+$('revPrev').addEventListener('click', () => { revIdx--; renderReview(); });
+$('revNext').addEventListener('click', () => { revIdx++; renderReview(); });
+$('revTr').addEventListener('input', () => {
+  if (!chunks.length || running) return;
+  const v = $('revTr').value;
+  results[revIdx] = v.trim() ? v : null;
+  saveProgress(); setProgress(results.filter(r => r !== null).length, chunks.length);
+  if (v.trim()) $('dlDocx').disabled = false;
+});
+$('revRe').addEventListener('click', async () => {
+  if (running || !chunks.length) return;
+  if (!$('key').value.trim()) { $('revInfo').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  const i = revIdx, btn = $('revRe');
+  btn.disabled = true; $('revInfo').textContent = 'جارٍ إعادة الترجمة…'; maxTries = 3; stopFlag = false;
+  try {
+    const ctx = i > 0 && results[i - 1] ? { src: chunks[i - 1].join('\n').slice(-500), tr: results[i - 1].slice(-500) } : null;
+    results[i] = await translateRobust(chunks[i], ctx);
+    saveProgress(); setProgress(results.filter(r => r !== null).length, chunks.length);
+    $('dlDocx').disabled = false;
+    if (revIdx === i) renderReview();
+    $('revInfo').textContent = 'تمت إعادة الترجمة.';
+  } catch (e) { $('revInfo').textContent = e.message || 'تعذّرت الإعادة.'; }
+  finally { maxTries = Infinity; btn.disabled = false; }
+});
+</script>
+</body>
+</html>
