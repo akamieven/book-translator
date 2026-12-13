@@ -166,6 +166,13 @@ details.card>summary{margin:0}
       <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها. المسرد محفوظ لكل كتاب على حدة ولا ينتقل إلى كتاب آخر.</div>
     </div>
     <div class="grp">
+      <div class="cap">دليل الكتاب (قراءة مسبقة)</div>
+      <label for="guide">ملخص وملاحظات المترجم (يُرفق مع كل مقطع)</label>
+      <textarea id="guide" autocomplete="off" style="min-height:150px" placeholder="مثال: الڤولكرين: يظنها أفراد القصة سفينة فضائية، فعامِلها مؤنثة جمعاً (عبرت، أبحرت) ولا تصفها بكائن حي، حتى الكشف قرب النهاية."></textarea>
+      <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="mkGuide" style="flex:1">اقرأ الكتاب كاملاً وأنشئ الدليل</button><button type="button" class="sec" id="guideClear">مسح الدليل</button></div>
+      <div class="hint" id="guideInfo">يقرأ النموذج الكتاب كله مرة واحدة، ويكتب ملاحظات عن الحبكة والمفاجآت والشخصيات وكيف تُصاغ الأمور التي يُخفى سرّها (كتأنيث ما أو تذكيره). تستطيع تعديله أو كتابة قواعدك بنفسك. محفوظ لكل كتاب على حدة.</div>
+    </div>
+    <div class="grp">
       <div class="cap">الشروحات والعناوين</div>
       <label><input type="checkbox" id="notes" checked> اجمع شروحات الكلمات في نهاية الكتاب (مرقّمة ومرتبطة بروابط)</label>
       <label for="ndens">كثافة الشروحات</label>
@@ -484,7 +491,7 @@ $('file').addEventListener('change', async e => {
   try {
     const ext = f.name.split('.').pop().toLowerCase();
     baseName = f.name.replace(/\.[^.]+$/, '');
-    $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size; loadGloss();
+    $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size; loadGloss(); loadGuide();
     IMGS = []; BLOBS = []; BLOB_BYTES = 0; paraImgs = [];
     if (ext === 'docx') paras = await readDocx(await f.arrayBuffer());
     else if (ext === 'epub') paras = await readEpub(await f.arrayBuffer());
@@ -604,6 +611,11 @@ Arabic style requirements (very important):
 
   const gl = $('gloss').value.trim();
   if (gl) s += `\n\nMandatory glossary (always translate these terms exactly as given, "source = translation"):\n${gl}`;
+  const gd = $('guide').value.trim();
+  if (gd) {
+    const pos = curChunk >= 0 && chunks.length ? ` The passage you are translating now lies at about ${Math.round(curChunk / chunks.length * 100)}% of the book.` : '';
+    s += `\n\nTranslator's guide to the whole book (it contains spoilers meant for YOUR eyes only). Use it to keep names, tone and meaning consistent, and follow any handling rules it states. NEVER let the translation reveal anything the reader could not yet know at this point of the story: choose grammatical gender, number, pronouns and wording so that they match what the characters believe at this point, not the later truth.${pos}\n${gd}`;
+  }
   const extra = $('extra').value.trim();
   if (extra) s += '\n\nAdditional instructions from the user:\n- ' + extra;
   if ($('notes').checked) {
@@ -948,11 +960,13 @@ function applySettings(o) {
     else el.value = o[id];
   });
   syncModelBox(); saveSettings(); if ('gloss' in o) saveGloss();
+  if ('guide' in o) { $('guide').value = o.guide || ''; saveGuide(); }
 }
 $('saveProg').addEventListener('click', () => {
   if (!paras.length || !results.some(r => r !== null)) { $('status').textContent = 'لا يوجد تقدم لحفظه بعد.'; return; }
   const st = {};
   SAVED.forEach(id => { const el = $(id); st[id] = el.type === 'checkbox' ? el.checked : el.value; });
+  st.guide = $('guide').value;
   const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = (baseName || 'book') + '-progress.json'; a.click();
@@ -1277,6 +1291,76 @@ $('qcRun').addEventListener('click', () => {
     g.addEventListener('click', () => { revIdx = x.i; renderReview(); $('revTr').scrollIntoView({ block: 'center' }); });
     row.append(b, p, g); box.appendChild(row);
   });
+});
+
+/* ---------- دليل الكتاب (قراءة مسبقة) ---------- */
+let guideOwner = '';
+function saveGuide() {
+  if (!fileKey) return;
+  guideOwner = fileKey;
+  try {
+    const v = $('guide').value.trim();
+    if (v) localStorage.setItem('bt_guide:' + fileKey, v); else localStorage.removeItem('bt_guide:' + fileKey);
+  } catch (e) { /* تجاهل */ }
+}
+function loadGuide() {
+  let v = null;
+  try { v = localStorage.getItem('bt_guide:' + fileKey); } catch (e) {}
+  if (v) { $('guide').value = v; log('استُعيد دليل هذا الكتاب.'); }
+  else if (guideOwner && guideOwner !== fileKey) $('guide').value = '';
+  guideOwner = fileKey; saveGuide();
+}
+$('guide').addEventListener('input', saveGuide);
+$('guideClear').addEventListener('click', () => {
+  if ($('guide').value.trim() && !confirm('سيُمسح دليل هذا الكتاب. متابعة؟')) return;
+  $('guide').value = ''; saveGuide(); $('guideInfo').textContent = 'مُسح الدليل.';
+});
+$('mkGuide').addEventListener('click', async () => {
+  const info = $('guideInfo'), btn = $('mkGuide');
+  if (!paras.length) { info.textContent = 'اختر الكتاب أولاً.'; return; }
+  if (!$('key').value.trim()) { info.textContent = 'أدخل مفتاح API أولاً.'; return; }
+  if (running) { info.textContent = 'انتظر حتى تتوقف الترجمة الجارية.'; return; }
+  if ($('guide').value.trim() && !confirm('سيُستبدل الدليل الحالي بدليل جديد. متابعة؟')) return;
+  const lang = $('lang').value.trim() || 'العربية الفصحى', out = /عرب|arab/i.test(lang) ? 'Arabic' : 'English';
+  const blocks = []; let cur = '';
+  for (const p of paras) { if (cur.length + p.length > 250000 && cur) { blocks.push(cur); cur = ''; } cur += p + '\n\n'; }
+  if (cur) blocks.push(cur);
+  const finalSys = `You are preparing a translator's guide to a whole book that will later be translated into ${lang} piece by piece by someone who has NOT read the book. Write the guide in ${out}, at most 900 words, with these sections:
+1. Plot summary (spoilers included).
+2. Secrets, twists and reveals: what the characters believe versus what is true, and roughly where in the book (as a percentage) each reveal happens.
+3. Characters: name, gender, role and how each is addressed.
+4. Special entities and terms: for anything whose true nature is hidden until later, give explicit rules for how to refer to it in ${lang} before and after the reveal (grammatical gender, number, pronouns, word choice) so that the translation never gives the secret away early.
+5. Tone, style and recurring motifs.
+Be concrete and compact. Output only the guide.`;
+  btn.disabled = true; stopFlag = false; maxTries = 3;
+  try {
+    let text;
+    if (blocks.length === 1) {
+      info.textContent = 'جارٍ قراءة الكتاب كاملاً…';
+      sysOverride = finalSys;
+      const r = await callLLM(blocks[0], null);
+      if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
+      text = r.text;
+    } else {
+      const parts = [];
+      for (let i = 0; i < blocks.length; i++) {
+        info.textContent = `قراءة الجزء ${i + 1} من ${blocks.length}…`;
+        sysOverride = `You are reading part ${i + 1} of ${blocks.length} of a book, for a translator. Write detailed reading notes in ${out} (at most 1200 words): events in order (spoilers included), characters with their gender, secrets and twists and how the characters' beliefs differ from the truth, invented terms, and the tone. Output only the notes.`;
+        const r = await callLLM(blocks[i], null);
+        if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
+        parts.push(`### Part ${i + 1} of ${blocks.length}\n${r.text}`);
+        if (i < blocks.length - 1) await sleep(4000);
+      }
+      info.textContent = 'جارٍ تركيب الدليل…';
+      sysOverride = finalSys + '\nThe input below is a set of detailed reading notes, in order, that together cover the whole book.';
+      const r = await callLLM(parts.join('\n\n'), null);
+      if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
+      text = r.text;
+    }
+    $('guide').value = text.trim(); saveGuide();
+    info.textContent = 'جاهز. راجع الدليل وعدّله قبل بدء الترجمة.';
+  } catch (e) { info.textContent = (e.message || 'تعذّرت القراءة.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
+  finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
 });
 
 /* ---------- مراجعة المقاطع ---------- */
