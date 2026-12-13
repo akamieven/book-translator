@@ -171,6 +171,7 @@ details.card>summary{margin:0}
       <label for="ndens">كثافة الشروحات</label>
       <select id="ndens"><option value="low" selected>قليلة (الغامض فقط)</option><option value="mid">متوسطة</option><option value="high">كثيرة</option></select>
       <label><input type="checkbox" id="keepHeads" checked> انقل عناوين الفصول من الكتاب الأصلي (يُطبَّق عند اختيار الكتاب)</label>
+    <label><input type="checkbox" id="keepImgs" checked> انقل صور الكتاب الأصلي إلى أماكنها في ملف docx (يُطبَّق عند اختيار الكتاب)</label>
       <label><input type="checkbox" id="toc" checked> أضف فهرساً مرتبطاً بالعناوين في ملف docx</label>
     </div>
   </details>
@@ -270,6 +271,108 @@ function log(msg, cls) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/* ---------- الصور ---------- */
+// الصور لا تدخل النص المُرسَل للنموذج ولا تغيّر تقسيم المقاطع؛ تُدرج في ملف docx وقت التصدير فقط.
+let IMGS = [], BLOBS = [], BLOB_BYTES = 0, paraImgs = [], EXP_IMGS = new Map(), imgSeq = 0;
+const IMG_LOOSE = /^\[\[IMG:(\d+)\]\]$/;
+const IMG_ANY = /\[\[\s*IMG\s*[:：]\s*\d+\s*\]\]/gi;
+const MIME = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml', tif: 'image/tiff', tiff: 'image/tiff' };
+function loadImg(data, ext) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(new Blob([data], { type: MIME[ext] || 'application/octet-stream' }));
+    const im = new Image();
+    im.onload = () => res({ im, url, w: im.naturalWidth || 800, h: im.naturalHeight || 600 });
+    im.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    im.src = url;
+  });
+}
+async function toPng(data, ext) {
+  const r = await loadImg(data, ext);
+  if (!r) return null;
+  try {
+    const c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
+    c.getContext('2d').drawImage(r.im, 0, 0, r.w, r.h);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+    return blob ? { data: new Uint8Array(await blob.arrayBuffer()), w: r.w, h: r.h } : null;
+  } catch (e) { return null; } finally { URL.revokeObjectURL(r.url); }
+}
+// يسجّل صورة من الأرشيف ويعيد رقمها (أو -1 إن تعذّر)
+async function addImage(zip, full, cache, cx, cy) {
+  let bi = cache[full];
+  if (bi === undefined) {
+    cache[full] = -1;
+    const f = zip.file(full);
+    if (!f) return -1;
+    let ext = (full.split('.').pop() || '').toLowerCase().replace('jpeg', 'jpg');
+    let data = await f.async('uint8array'), w = 0, h = 0;
+    const direct = ['png', 'jpg', 'gif', 'bmp'].includes(ext) || (['emf', 'wmf'].includes(ext) && cx && cy);
+    if (!direct) {
+      const p = await toPng(data, ext);
+      if (!p) { log('تعذّر نقل صورة بصيغة غير مدعومة: ' + full, 'warn'); return -1; }
+      data = p.data; ext = 'png'; w = p.w; h = p.h;
+    }
+    if (BLOB_BYTES + data.length > 120e6) {
+      if (BLOB_BYTES < 1e12) { log('حجم الصور كبير؛ توقّف نقل الصور عند هذا الحد.', 'warn'); BLOB_BYTES = 2e12; }
+      return -1;
+    }
+    BLOB_BYTES += data.length;
+    BLOBS.push({ ext, data, w, h }); bi = cache[full] = BLOBS.length - 1;
+  }
+  if (bi < 0) return -1;
+  const b = BLOBS[bi];
+  if ((!cx || !cy) && !b.w) { const r = await loadImg(b.data, b.ext); if (r) { b.w = r.w; b.h = r.h; URL.revokeObjectURL(r.url); } }
+  if (!cx || !cy) { cx = (b.w || 600) * 9525; cy = (b.h || 400) * 9525; }
+  const MAX = 5700000;
+  if (cx > MAX) { cy = Math.round(cy * MAX / cx); cx = MAX; }
+  IMGS.push({ b: bi, cx: Math.round(cx), cy: Math.round(cy) });
+  return IMGS.length - 1;
+}
+// نفس منطق makeChunks: موضع بدء كل فقرة أصلية ضمن القطع المسطّحة
+function pieceStarts(list, max) {
+  const st = []; let n = 0;
+  for (const p of list) {
+    st.push(n);
+    if (p.length <= max) { n++; continue; }
+    let cur = '';
+    for (const s of splitSentences(p)) {
+      if ((cur + ' ' + s).length > max && cur) { n++; cur = s; }
+      else cur = cur ? cur + ' ' + s : s;
+    }
+    if (cur) n++;
+  }
+  st.push(n);
+  return st;
+}
+// لكل مقطع: الصور التي تقع فيه وعدد الفقرات قبلها
+function imgPlan() {
+  const plan = chunks.map(() => []);
+  if (!paraImgs.length || !chunks.length || !chunks.maxUsed) return plan;
+  const st = pieceStarts(paras, chunks.maxUsed), ends = [];
+  let acc = 0;
+  chunks.forEach(c => { acc += c.length; ends.push(acc); });
+  paraImgs.forEach(im => {
+    const f = st[Math.min(im.after, paras.length)];
+    let i = ends.findIndex(e => f <= e);
+    if (i < 0) i = chunks.length - 1;
+    plan[i].push({ n: im.id, before: Math.max(0, f - (i ? ends[i - 1] : 0)) });
+  });
+  return plan;
+}
+// فقرات الترجمة كلها مع وسوم الصور في أماكنها (تقريبية فقط إن اختلف عدد الفقرات عن الأصل)
+function fullParagraphsImg() {
+  const plan = imgPlan(), out = [];
+  results.forEach((r, i) => {
+    if (r === null) return;
+    const rp = r.replace(IMG_ANY, '').split(/\n+/).map(x => x.trim()).filter(Boolean), ns = Math.max(1, chunks[i].length);
+    for (let k = plan[i].length - 1; k >= 0; k--) {
+      const pos = Math.round(plan[i][k].before / ns * rp.length);
+      rp.splice(Math.min(Math.max(pos, 0), rp.length), 0, `[[IMG:${plan[i][k].n}]]`);
+    }
+    out.push(...rp);
+  });
+  return out;
+}
+
 /* ---------- قراءة الملفات ---------- */
 async function readDocx(buf) {
   const zip = await JSZip.loadAsync(buf);
@@ -280,7 +383,11 @@ async function readDocx(buf) {
     const nm = st.getElementsByTagName('w:name')[0];
     sm[st.getAttribute('w:styleId')] = nm ? nm.getAttribute('w:val') : '';
   }
-  const heads = $('keepHeads').checked, out = [];
+  const rels = {}, rf = zip.file('word/_rels/document.xml.rels');
+  if (rf) for (const r of parse(await rf.async('string')).getElementsByTagName('Relationship'))
+    if (r.getAttribute('TargetMode') !== 'External') rels[r.getAttribute('Id')] = r.getAttribute('Target');
+  const inFallback = n => { for (let q = n.parentNode; q; q = q.parentNode) if (q.nodeName === 'mc:Fallback') return true; return false; };
+  const heads = $('keepHeads').checked, pics = $('keepImgs').checked, cache = {}, out = [];
   for (const p of doc.getElementsByTagName('w:p')) {
     let t = '';
     for (const n of p.getElementsByTagName('*')) {
@@ -289,17 +396,33 @@ async function readDocx(buf) {
       else if (n.nodeName === 'w:br') t += '\n';
     }
     t = t.trim();
-    if (!t) continue;
-    if (heads && t.length < 200) {
-      const ps = p.getElementsByTagName('w:pStyle')[0];
-      const nm = ps ? (sm[ps.getAttribute('w:val')] || ps.getAttribute('w:val') || '') : '';
-      let lv = 0; const mm = nm.match(/^heading\s*(\d)$/i);
-      if (mm) lv = +mm[1];
-      else if (/^title$/i.test(nm)) lv = 1;
-      else { const ol = p.getElementsByTagName('w:outlineLvl')[0]; if (ol) lv = +ol.getAttribute('w:val') + 1; }
-      if (lv >= 1 && lv <= 3) t = '#'.repeat(lv) + ' ' + t;
+    if (t) {
+      if (heads && t.length < 200) {
+        const ps = p.getElementsByTagName('w:pStyle')[0];
+        const nm = ps ? (sm[ps.getAttribute('w:val')] || ps.getAttribute('w:val') || '') : '';
+        let lv = 0; const mm = nm.match(/^heading\s*(\d)$/i);
+        if (mm) lv = +mm[1];
+        else if (/^title$/i.test(nm)) lv = 1;
+        else { const ol = p.getElementsByTagName('w:outlineLvl')[0]; if (ol) lv = +ol.getAttribute('w:val') + 1; }
+        if (lv >= 1 && lv <= 3) t = '#'.repeat(lv) + ' ' + t;
+      }
+      out.push(t);
     }
-    out.push(t);
+    if (!pics) continue;
+    for (const n of p.getElementsByTagName('*')) {
+      let rid = null, cx = 0, cy = 0;
+      if (n.nodeName === 'a:blip') {
+        rid = n.getAttribute('r:embed');
+        let q = n.parentNode;
+        while (q && !/^wp:(inline|anchor)$/.test(q.nodeName)) q = q.parentNode;
+        const ex = q && q.getElementsByTagName('wp:extent')[0];
+        if (ex) { cx = +ex.getAttribute('cx'); cy = +ex.getAttribute('cy'); }
+      } else if (n.nodeName === 'v:imagedata') rid = n.getAttribute('r:id');
+      if (!rid || !rels[rid] || inFallback(n)) continue;
+      const tg = rels[rid], full = tg.startsWith('/') ? tg.slice(1) : resolvePath('word', tg);
+      const ix = await addImage(zip, full, cache, cx, cy);
+      if (ix >= 0) paraImgs.push({ after: out.length, id: ix });
+    }
   }
   return out;
 }
@@ -321,17 +444,26 @@ async function readEpub(buf) {
   const opf = new DOMParser().parseFromString(await zip.file(opfPath).async('string'), 'application/xml');
   const manifest = {};
   for (const it of opf.getElementsByTagName('item')) manifest[it.getAttribute('id')] = it.getAttribute('href');
-  const out = [];
+  const out = [], pics = $('keepImgs').checked, cache = {};
   for (const ref of opf.getElementsByTagName('itemref')) {
     const href = manifest[ref.getAttribute('idref')];
     if (!href) continue;
-    const f = zip.file(resolvePath(opfDir, href));
+    const itemPath = resolvePath(opfDir, href), f = zip.file(itemPath);
     if (!f) continue;
+    const itemDir = itemPath.includes('/') ? itemPath.slice(0, itemPath.lastIndexOf('/')) : '';
     const html = await f.async('string');
     let d = new DOMParser().parseFromString(html, 'application/xhtml+xml');
     if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(html, 'text/html');
-    const nodes = d.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote');
+    const nodes = d.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,img,image');
     for (const n of nodes) {
+      const tg = n.tagName.toLowerCase();
+      if (tg === 'img' || tg === 'image') {
+        const src = n.getAttribute('src') || n.getAttribute('xlink:href') || n.getAttribute('href');
+        if (!pics || !src || /^(data:|https?:)/i.test(src)) continue;
+        const ix = await addImage(zip, resolvePath(itemDir, src), cache, 0, 0);
+        if (ix >= 0) paraImgs.push({ after: out.length, id: ix });
+        continue;
+      }
       if (n.tagName.toLowerCase() === 'blockquote' && n.querySelector('p')) continue;
       const t = n.textContent.replace(/\s+/g, ' ').trim();
       const hm = n.tagName.toLowerCase().match(/^h([1-6])$/);
@@ -353,12 +485,13 @@ $('file').addEventListener('change', async e => {
     const ext = f.name.split('.').pop().toLowerCase();
     baseName = f.name.replace(/\.[^.]+$/, '');
     $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size; loadGloss();
+    IMGS = []; BLOBS = []; BLOB_BYTES = 0; paraImgs = [];
     if (ext === 'docx') paras = await readDocx(await f.arrayBuffer());
     else if (ext === 'epub') paras = await readEpub(await f.arrayBuffer());
     else paras = readText(await f.text());
     results = []; chunks = []; failedParas = 0;
     const words = paras.join(' ').split(/\s+/).length;
-    $('fileInfo').textContent = `${paras.length} فقرة، نحو ${words.toLocaleString('ar')} كلمة.`;
+    $('fileInfo').textContent = `${paras.length} فقرة، نحو ${words.toLocaleString('ar')} كلمة.` + (paraImgs.length ? ` · ${paraImgs.length.toLocaleString('ar')} صورة.` : '');
     $('status').textContent = 'جاهز.';
     $('start').disabled = paras.length === 0;
     $('dlDocx').disabled = true;
@@ -727,7 +860,7 @@ $('scanReset').addEventListener('click', () => {
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
-const SAVED = ['notes', 'ndens', 'keepHeads', 'toc', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+const SAVED = ['keepImgs', 'notes', 'ndens', 'keepHeads', 'toc', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
   'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
 function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
 function saveSettings() {
@@ -987,7 +1120,10 @@ $('notesCard').addEventListener('toggle', () => { if ($('notesCard').open) rende
 $('dlDocx').addEventListener('click', async () => {
   const rtl = $('rtl').checked; NOTES = []; SEEN = new Set(); const heads = [];
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
-  let body = fullParagraphs().map(p => {
+  EXP_IMGS = new Map(); imgSeq = 0;
+  let body = fullParagraphsImg().map(p => {
+    const im = p.match(IMG_LOOSE);
+    if (im) return imgXml(+im[1], rtl);
     const plain = p.replace(NOTE_RE, '').trim();
     const hm = plain.match(/^(#{1,3})\s+([\s\S]+)$/);
     if (hm) return pXml(hm[2], { rtl, head: true, lv: hm[1].length, pb: hm[1].length === 1, bm: add(hm[2], hm[1].length) });
@@ -1034,11 +1170,26 @@ function notesXml(rtl, bmN) {
   });
   return x;
 }
+function imgXml(n, rtl) {
+  const im = IMGS[n];
+  if (!im) return '';
+  let rid = EXP_IMGS.get(im.b);
+  if (!rid) { rid = 'rIdImg' + (EXP_IMGS.size + 1); EXP_IMGS.set(im.b, rid); }
+  const id = ++imgSeq;
+  return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:before="120" w:after="200"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${im.cx}" cy="${im.cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${im.cx}" cy="${im.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
 async function saveDocx(body, rtl, name) {
-  const zip = new JSZip();
-  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  const zip = new JSZip(), used = [...EXP_IMGS.entries()];
+  const CT = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
+  const exts = [...new Set(used.map(([bi]) => BLOBS[bi].ext))];
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + exts.map(e => `<Default Extension="${e}" ContentType="${CT[e]}"/>`).join('') + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
   zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-  zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
+  if (used.length) {
+    zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      used.map(([bi, rid]) => `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${bi}.${BLOBS[bi].ext}"/>`).join('') + '</Relationships>');
+    used.forEach(([bi]) => zip.file(`word/media/image${bi}.${BLOBS[bi].ext}`, BLOBS[bi].data));
+  }
+  zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
   save(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
 }
 
