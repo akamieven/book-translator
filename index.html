@@ -162,8 +162,8 @@ details.card>summary{margin:0}
       <div class="cap">المسرد</div>
       <label for="gloss">مسرد المصطلحات (سطر لكل مصطلح: الأصل = الترجمة)</label>
       <textarea id="gloss" autocomplete="off" placeholder="Hogwarts = هوغورتس&#10;the Ministry = الوزارة"></textarea>
-      <button type="button" class="sec" id="autoGloss" style="width:100%;margin-top:8px">استخراج مسرد تلقائي من الكتاب</button>
-      <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها.</div>
+      <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="autoGloss" style="flex:1">استخراج مسرد تلقائي من الكتاب</button><button type="button" class="sec" id="glossClear">مسح المسرد</button></div>
+      <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها. المسرد محفوظ لكل كتاب على حدة ولا ينتقل إلى كتاب آخر.</div>
     </div>
     <div class="grp">
       <div class="cap">الشروحات والعناوين</div>
@@ -352,7 +352,7 @@ $('file').addEventListener('change', async e => {
   try {
     const ext = f.name.split('.').pop().toLowerCase();
     baseName = f.name.replace(/\.[^.]+$/, '');
-    $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size;
+    $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size; loadGloss();
     if (ext === 'docx') paras = await readDocx(await f.arrayBuffer());
     else if (ext === 'epub') paras = await readEpub(await f.arrayBuffer());
     else paras = readText(await f.text());
@@ -733,7 +733,7 @@ function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'
 function saveSettings() {
   try {
     const o = {};
-    SAVED.forEach(id => { const el = $(id); o[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    SAVED.forEach(id => { if (id === 'gloss') return; const el = $(id); o[id] = el.type === 'checkbox' ? el.checked : el.value; });
     localStorage.setItem('bt_settings', JSON.stringify(o));
   } catch (e) { /* التخزين غير متاح */ }
 }
@@ -741,7 +741,7 @@ function loadSettings() {
   try {
     const o = JSON.parse(localStorage.getItem('bt_settings') || '{}');
     SAVED.forEach(id => {
-      if (!(id in o)) return;
+      if (id === 'gloss' || !(id in o)) return;
       const el = $(id);
       if (el.type === 'checkbox') el.checked = !!o[id];
       else if (el.tagName === 'SELECT') { if ([...el.options].some(op => op.value === o[id])) el.value = o[id]; }
@@ -754,6 +754,28 @@ loadSettings();
 syncModelBox();
 $('modelSel').addEventListener('change', syncModelBox);
 SAVED.forEach(id => { $(id).addEventListener('change', saveSettings); $(id).addEventListener('input', saveSettings); });
+// المسرد خاص بكل كتاب: يُحفظ باسم الكتاب ولا ينتقل إلى كتاب آخر
+let glossOwner = '';
+function saveGloss() {
+  if (!fileKey) return;
+  glossOwner = fileKey;
+  try {
+    const v = $('gloss').value.trim();
+    if (v) localStorage.setItem('bt_gloss:' + fileKey, v); else localStorage.removeItem('bt_gloss:' + fileKey);
+  } catch (e) { /* تجاهل */ }
+}
+function loadGloss() {
+  let v = null;
+  try { v = localStorage.getItem('bt_gloss:' + fileKey); } catch (e) {}
+  if (v) { $('gloss').value = v; log('استُعيد مسرد هذا الكتاب.'); }
+  else if (glossOwner && glossOwner !== fileKey && $('gloss').value.trim()) { $('gloss').value = ''; log('كتاب جديد: بدأ المسرد فارغاً.'); }
+  glossOwner = fileKey; saveGloss();
+}
+$('gloss').addEventListener('input', saveGloss);
+$('glossClear').addEventListener('click', () => {
+  if ($('gloss').value.trim() && !confirm('سيُمسح مسرد هذا الكتاب. متابعة؟')) return;
+  $('gloss').value = ''; saveGloss(); $('glossInfo').textContent = 'مُسح المسرد.';
+});
 
 /* ---------- التقدم والحفظ ---------- */
 let fileKey = '', wl = null, saveWarned = false;
@@ -792,7 +814,7 @@ function applySettings(o) {
     else if (el.tagName === 'SELECT') { if ([...el.options].some(op => op.value === o[id])) el.value = o[id]; }
     else el.value = o[id];
   });
-  syncModelBox(); saveSettings();
+  syncModelBox(); saveSettings(); if ('gloss' in o) saveGloss();
 }
 $('saveProg').addEventListener('click', () => {
   if (!paras.length || !results.some(r => r !== null)) { $('status').textContent = 'لا يوجد تقدم لحفظه بعد.'; return; }
@@ -1067,7 +1089,7 @@ $('autoGloss').addEventListener('click', async () => {
       .filter(l => !have.has(l.split('=')[0].trim().toLowerCase()));
     if (!add.length) { info.textContent = 'لم أجد مصطلحات جديدة.'; return; }
     $('gloss').value = ($('gloss').value.trim() ? $('gloss').value.trim() + '\n' : '') + add.join('\n');
-    saveSettings();
+    saveSettings(); saveGloss();
     info.textContent = `أُضيف ${add.length} مصطلحاً. راجعها وعدّل ما تشاء قبل البدء.`;
   } catch (e) { info.textContent = e.message || 'تعذّر الاستخراج.'; }
   finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
