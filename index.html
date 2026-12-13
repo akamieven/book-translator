@@ -3,203 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مترجم الكتب عبر Gemini API</title>
+<meta name="theme-color" content="#07090d">
+<title>مترجم الكتب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-:root{--bg:#f3f5f4;--card:#fff;--tx:#18201c;--mut:#66726b;--ac:#1f6b4a;--acx:#fff;--bd:#e1e6e3;--soft:#eef1ef;--err:#b3261e;--warn:#96620a;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#111513;--card:#1a1f1c;--tx:#e9eeea;--mut:#8f9b94;--ac:#6fcf97;--acx:#0b1f14;--bd:#29302c;--soft:#232a26;--err:#ff8a80;--warn:#e3b341}}
+:root{--bg:#f3f5f9;--sf:#fff;--sf2:#eef1f6;--ln:#dde2ea;--tx:#10141b;--mut:#5b6677;--bl:#2563eb;--rd:#d92d3a;--am:#a15c00;--onbl:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#07090d;--sf:#0e1218;--sf2:#151a22;--ln:#232a35;--tx:#e9edf3;--mut:#98a2b3;--bl:#5b9bff;--rd:#ff6b72;--am:#f0b429;--onbl:#06101f}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Tahoma,sans-serif;line-height:1.75;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
-main{max-width:620px;margin:0 auto}
-h1{font-size:1.45rem;margin:10px 2px 2px;letter-spacing:-.01em}
-.sub{margin:0 2px 18px;color:var(--mut);font-size:.92rem}
-h2{font-size:1rem;margin:0 0 6px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:14px}
-label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 5px}
-input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:11px 12px;border:1.5px solid transparent;border-radius:12px;background:var(--soft);color:var(--tx);font:inherit;font-size:16px;outline:none;transition:border-color .15s}
-input:focus,textarea:focus,select:focus{border-color:var(--ac)}
-textarea{min-height:70px;resize:vertical}
-label:has(input[type=checkbox]){display:flex;gap:9px;align-items:center;color:var(--tx);font-size:.92rem}
-input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,Tahoma,sans-serif;font-size:16px;line-height:1.75;padding:0 14px calc(108px + env(safe-area-inset-bottom))}
+.top{max-width:640px;margin:0 auto;padding:22px 2px 14px}
+h1{font-family:Amiri,"Noto Naskh Arabic",serif;font-size:2.1rem;line-height:1.3;margin:0}
+.top p{margin:2px 0 0;color:var(--mut);font-size:.92rem}
+.layout{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.colA,.colB{display:contents}
+.c-book{order:1}.c-set{order:2}.c-prog{order:3}.c-log{order:4}.c-notes{order:5}.c-rev{order:6}
+@media (min-width:960px){
+.top{max-width:1100px}
+.layout{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+.colA,.colB{display:flex;flex-direction:column;gap:14px;min-width:0}
+.colB{position:sticky;top:14px}
+#log{max-height:42vh}}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:18px}
+h2{font-size:1.02rem;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:1.05em;border-radius:2px;background:var(--bl)}
+label{display:block;font-size:.86rem;color:var(--mut);margin:14px 0 6px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);color:var(--tx);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+:is(input,textarea,select):focus{border-color:var(--bl);box-shadow:0 0 0 3px color-mix(in srgb,var(--bl) 25%,transparent)}
+textarea{min-height:76px;resize:vertical}
+label:has(>input[type=checkbox]){display:flex;gap:10px;align-items:center;color:var(--tx);font-size:.93rem;margin:10px 0}
+input[type=checkbox]{accent-color:var(--bl);width:19px;height:19px;margin:0;flex:none}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:420px){.row{grid-template-columns:1fr}}
-button{font:inherit;padding:12px 18px;border-radius:12px;border:1.5px solid var(--ac);background:var(--ac);color:var(--acx);cursor:pointer;font-weight:600}
-button.sec{background:transparent;color:var(--ac);font-weight:500}
+@media (max-width:440px){.row{grid-template-columns:1fr}}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--bl);background:var(--bl);color:var(--onbl);cursor:pointer;transition:filter .15s}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button.sec{background:var(--sf2);color:var(--tx);border-color:var(--ln);font-weight:500}
+button.sm{min-height:34px;padding:4px 12px;font-size:.85rem}
 button:disabled{opacity:.4;cursor:not-allowed}
-button:focus-visible,summary:focus-visible,.drop:focus-within{outline:2px solid var(--ac);outline-offset:2px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-#start{flex:1}
-.keyrow{display:flex;gap:8px}.keyrow button{padding:0 14px;font-size:.85rem}
-.drop{display:block;margin:0;text-align:center;border:1.5px dashed var(--bd);border-radius:14px;padding:20px 12px;cursor:pointer;color:var(--mut)}
+:is(button,summary,.drop):focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hint{font-size:.84rem;color:var(--mut);margin-top:6px}
+.keyrow{display:flex;gap:8px}.keyrow input{flex:1;min-width:0}.keyrow button{padding:0 14px;font-size:.88rem}
+.drop{display:block;margin:0 0 4px;text-align:center;border:1.5px dashed var(--ln);border-radius:12px;padding:22px 12px;cursor:pointer;color:var(--mut);background:var(--sf2);transition:border-color .15s}
+.drop:hover{border-color:var(--bl)}
 .drop b{display:block;color:var(--tx);font-weight:600;word-break:break-all}
-.drop:hover{border-color:var(--ac)}
-.hint{font-size:.82rem;color:var(--mut)}
-details>summary{cursor:pointer;color:var(--ac);margin-top:14px;font-weight:500;list-style:none}
+details>summary{cursor:pointer;font-weight:500;color:var(--bl);list-style:none;margin-top:16px}
 details>summary::-webkit-details-marker{display:none}
 details>summary::before{content:"‹";display:inline-block;margin-inline-end:7px;transition:transform .15s}
 details[open]>summary::before{transform:rotate(-90deg)}
 details.card>summary{margin:0}
-.meta{display:flex;justify-content:space-between;align-items:baseline}
-#pct{font-size:2rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-#eta{font-size:.85rem;color:var(--mut)}
-.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
-#fill{display:block;height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .4s}
-#log{font-size:.85rem;max-height:240px;overflow:auto;white-space:pre-wrap;margin-top:10px}
-#log .warn{color:var(--warn)}#log .err{color:var(--err)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
-:root{--hero:#0f3d2f;--hero2:#8fe3bf;--ac:#0e7a5f}
-@media (prefers-color-scheme:dark){:root{--hero:#12342a;--ac:#5fd3b0}}
-body{padding-bottom:calc(96px + env(safe-area-inset-bottom));background:radial-gradient(900px 300px at 50% -80px,color-mix(in srgb,var(--ac) 12%,transparent),transparent),var(--bg)}
-h1,#pct,h2{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",Georgia,serif}
-h1{font-size:1.9rem;font-weight:700;margin-top:14px}
-h2{font-size:1.15rem;margin-bottom:2px}
-.card{border-radius:20px;padding:18px}
-.drop{border-radius:16px;padding:26px 12px;background:var(--soft);border-color:transparent;outline:1.5px dashed var(--bd);outline-offset:-1.5px}
-#scan{width:100%;margin-top:12px;padding:10px}
-.hero{background:var(--hero);border-color:transparent;color:#fff}
-.hero h2{color:rgba(255,255,255,.75);font-size:.9rem;font-weight:500}
-.hero #pct{font-size:3rem;line-height:1.1;font-weight:700}
-.hero #eta,.hero .hint{color:rgba(255,255,255,.72)}
-.hero .bar{background:rgba(255,255,255,.16);height:8px}
-.hero #fill{background:var(--hero2)}
-.hero button.sec{color:#fff;border-color:rgba(255,255,255,.35)}
-.dock{position:fixed;inset:auto 0 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd)}
-.dockin{max-width:620px;margin:0 auto;display:flex;gap:8px}
-.dockin button{padding:14px 18px;font-size:1.02rem}
-
-/* زجاج سائل خفيف: خلفية ثابتة بلا حركة، وتمويه على عناصر قليلة فقط */
-body{background:var(--bg)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(420px 320px at 12% 6%,rgba(16,185,140,.30),transparent 70%),radial-gradient(380px 300px at 92% 28%,rgba(90,140,255,.24),transparent 70%),radial-gradient(440px 340px at 25% 96%,rgba(255,160,110,.20),transparent 70%)}
-.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 24px rgba(20,40,35,.07)}
-.dock{background:rgba(255,255,255,.6);border-top:1px solid rgba(255,255,255,.8)}
-.drop{background:rgba(255,255,255,.4);outline-color:rgba(14,122,95,.35)}
-input[type=text],input[type=password],input[type=number],textarea,select{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.8)}
-input[type=text]:focus,input[type=password]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--ac)}
-button:not(.sec){background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 85%,#fff),var(--ac));border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--ac) 30%,transparent)}
-button.sec{background:rgba(255,255,255,.4);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent)}
-.hero{background:linear-gradient(145deg,rgba(14,122,95,.94),rgba(9,50,42,.96));border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(10,60,48,.28)}
-.hero button.sec{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
-@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-.card,.dock{-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
-.hero{-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (prefers-color-scheme:dark){
-body::before{background:radial-gradient(420px 320px at 12% 6%,rgba(16,185,140,.20),transparent 70%),radial-gradient(380px 300px at 92% 28%,rgba(90,140,255,.16),transparent 70%),radial-gradient(440px 340px at 25% 96%,rgba(255,160,110,.10),transparent 70%)}
-.card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 24px rgba(0,0,0,.30)}
-.dock{background:rgba(17,21,19,.62);border-top-color:rgba(255,255,255,.12)}
-.drop{background:rgba(255,255,255,.05)}
-input[type=text],input[type=password],input[type=number],textarea,select{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
-input[type=text]:focus,input[type=password]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--ac)}
-button.sec{background:rgba(255,255,255,.06)}
-.hero button.sec{background:rgba(255,255,255,.12)}}
-@media (prefers-reduced-transparency:reduce){.card,.dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
-.revbox{max-height:160px;overflow:auto;padding:10px;border-radius:12px;background:rgba(120,140,135,.12);font-size:.9rem;white-space:pre-wrap;color:var(--mut)}
-#revTr{min-height:170px}
-#notesList{max-height:340px;overflow:auto}
-.nrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--bd)}
-.nrow span{grid-column:1;color:var(--mut);font-size:.9rem}
-.nrow button{grid-column:2;grid-row:1/3;padding:6px 12px}
-.hero label{color:rgba(255,255,255,.72)}
-.hero input[type=text]{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.grp{border:1px solid var(--ln);border-radius:12px;padding:2px 12px 12px;margin-top:12px}
+.cap{font-size:.8rem;font-weight:600;color:var(--mut);margin:12px 0 -6px}
+#scan{width:100%;margin-top:14px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bar{height:8px;border-radius:99px;background:var(--sf2);overflow:hidden;margin:8px 0 10px}
+#fill{display:block;height:100%;width:0;border-radius:99px;background:var(--bl);transition:width .4s}
+.hero{position:relative;overflow:hidden;background:linear-gradient(165deg,#10224a,#080d1c);border-color:#1d2c52;color:#fff}
+.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#5b9bff,#ff6b72)}
+.hero h2{color:#c9d6f2}.hero h2::before{background:#ff6b72}
+.hero .hint,.hero label,.hero #eta{color:#a9b7d6}
+#pct{font-family:Amiri,serif;font-size:3.2rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.hero .bar{background:rgba(255,255,255,.14)}
+.hero #fill{background:linear-gradient(90deg,#5b9bff,#9cc3ff)}
+#status{font-size:.92rem;color:#d7e1f7}
+.hero button.sec{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.hero button:not(.sec){background:#5b9bff;color:#06101f;border-color:#5b9bff}
+.hero input[type=text]{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
 .hero input::placeholder{color:rgba(255,255,255,.45)}
-#qcList{max-height:240px;overflow:auto}
+#dlDocx{flex:1 1 100%}
+.loghead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loghead h2{margin:0}.logbtns{display:flex;gap:6px}
+#log{margin-top:12px;max-height:340px;overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);padding:6px 0;font-size:.92rem;line-height:1.65}
+#log:empty::before{content:"سيظهر هنا ما يجري أثناء الفحص والترجمة.";display:block;padding:10px 12px;color:var(--mut)}
+.lr{display:flex;gap:10px;padding:5px 12px;border-inline-start:3px solid transparent}
+.lr time{flex:none;direction:ltr;font-variant-numeric:tabular-nums;color:var(--mut);font-size:.78rem;padding-top:2px}
+.lr span{min-width:0;overflow-wrap:anywhere}
+.lr.ok{border-color:var(--bl)}
+.lr.warn{border-color:var(--am);background:color-mix(in srgb,var(--am) 10%,transparent)}
+.lr.err{border-color:var(--rd);background:color-mix(in srgb,var(--rd) 11%,transparent)}
+.lr.sep{justify-content:center;color:var(--mut);font-size:.8rem}
+.dock{position:fixed;inset:auto 0 0 0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--ln);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.dockbar{position:absolute;inset:-1px 0 auto 0;height:2px}
+#dockFill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--bl),var(--rd));transition:width .4s}
+.dockin{max-width:640px;margin:0 auto;display:flex;gap:8px}
+#start{flex:1;font-size:1.05rem;min-height:50px}
+#stop{min-width:96px;min-height:50px;background:transparent;color:var(--rd);border-color:var(--rd)}
+#stop:not(:disabled){background:color-mix(in srgb,var(--rd) 12%,transparent)}
+.revbox{max-height:160px;overflow:auto;padding:10px;border-radius:10px;background:var(--sf2);font-size:.9rem;white-space:pre-wrap;color:var(--mut)}
+#revTr{min-height:170px}
+#notesList,#qcList{max-height:320px;overflow:auto}
+.nrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--ln)}
+.nrow span{grid-column:1;color:var(--mut);font-size:.9rem}
+.nrow button{grid-column:2;grid-row:1/3;padding:6px 12px;min-height:36px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-<h1>مترجم الكتب</h1>
-<p class="sub">ترجمة أدبية فصيحة عبر Gemini API</p>
+<header class="top"><h1>مترجم الكتب</h1><p>ترجمة أدبية فصيحة عبر Gemini API</p></header>
+<main class="layout">
+<div class="colA">
 
-<div class="card">
+<section class="card c-book">
+  <h2>الكتاب والمفتاح</h2>
   <label for="file" class="drop"><b id="fileName">اختر كتاباً</b><span>docx · epub · txt</span></label>
   <input type="file" id="file" accept=".docx,.epub,.txt,.md" hidden>
   <div class="hint" id="fileInfo"></div>
-
   <label for="key">مفتاح API من Google AI Studio</label>
   <div class="keyrow"><input type="password" id="key" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="eye">إظهار</button></div>
-  <div class="hint">يبقى المفتاح في متصفحك فقط، ويُرسَل إلى خوادم Google مباشرة.</div>
+  <div class="hint">يبقى المفتاح في متصفحك فقط، ويُرسَل إلى خوادم Google مباشرة، ولا يُحفظ.</div>
+</section>
 
-</div>
-
-<div class="card">
-  <h2>الترجمة</h2>
+<section class="card c-set">
+  <h2>إعدادات الترجمة</h2>
   <div class="row">
-    <div>
-      <label for="lang">اللغة الهدف</label>
-      <input type="text" id="lang" value="العربية الفصحى" autocomplete="off">
-    </div>
-    <div>
-      <label for="modelSel">النموذج</label>
-      <select id="modelSel"></select>
-    </div>
+    <div><label for="lang">اللغة الهدف</label><input type="text" id="lang" value="العربية الفصحى" autocomplete="off"></div>
+    <div><label for="modelSel">النموذج</label><select id="modelSel"></select></div>
   </div>
   <input type="text" id="model" hidden placeholder="معرّف النموذج، مثل: gemini-2.5-flash" autocomplete="off" style="margin-top:8px">
-  <button type="button" class="sec" id="scan">فحص النماذج المتاحة لمفتاحي</button>
-  <div class="hint" id="scanInfo">يختبر كل النماذج معاً بطلب صغير (بضع ثوانٍ) ويُبقي ما يعمل فقط.</div>
+  <div class="btns" style="margin-top:10px">
+    <button type="button" class="sec" id="scan" style="flex:1;margin:0">فحص النماذج المتاحة لمفتاحي</button>
+    <button type="button" class="sec" id="scanReset">استعادة القائمة</button>
+  </div>
+  <div class="hint" id="scanInfo">✓ يعمل الآن · ⏱ موجود لكن مشغول مؤقتاً · بلا علامة: لم يُفحص بعد. النماذج غير المتاحة لحسابك فقط هي التي تُحذف.</div>
   <div class="hint">عند فشل النموذج يبقى التطبيق يعيد المحاولة معه حتى ينجح، ولا يتحوّل إلى نموذج آخر.</div>
 
   <details>
     <summary>تخصيص الترجمة</summary>
-    <div class="row">
-      <div><label for="style">أسلوب اللغة</label>
-        <select id="style">
-          <option value="literary" selected>فصحى أدبية بليغة</option>
-          <option value="classical">فصحى جزلة على نهج الأدباء الأوائل</option>
-          <option value="modern">فصحى معاصرة سلسة</option>
-        </select></div>
-      <div><label for="fidel">درجة الأمانة</label>
-        <select id="fidel">
-          <option value="balanced" selected>متوازنة (أمينة وجميلة)</option>
-          <option value="literal">قريبة من النص الأصلي</option>
-          <option value="free">حرّة أدبياً مع حفظ المعنى</option>
-        </select></div>
+    <div class="grp">
+      <div class="cap">الأسلوب</div>
+      <div class="row">
+        <div><label for="style">أسلوب اللغة</label>
+          <select id="style"><option value="literary" selected>فصحى أدبية بليغة</option><option value="classical">فصحى جزلة على نهج الأدباء الأوائل</option><option value="modern">فصحى معاصرة سلسة</option></select></div>
+        <div><label for="fidel">درجة الأمانة</label>
+          <select id="fidel"><option value="balanced" selected>متوازنة (أمينة وجميلة)</option><option value="literal">قريبة من النص الأصلي</option><option value="free">حرّة أدبياً مع حفظ المعنى</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="genre">نوع الكتاب</label>
+          <select id="genre"><option value="auto" selected>تلقائي</option><option value="novel">رواية / أدب</option><option value="history">تاريخ</option><option value="philosophy">فلسفة</option><option value="science">علمي / أكاديمي</option><option value="religion">ديني / روحاني</option><option value="biography">سيرة / مذكرات</option><option value="selfhelp">تطوير ذات / ثقافة عامة</option></select></div>
+        <div><label for="dialog">لغة الحوار</label>
+          <select id="dialog"><option value="fusha" selected>فصحى راقية</option><option value="simple">فصحى مبسطة قريبة من الكلام</option></select></div>
+      </div>
+      <label><input type="checkbox" id="strict" checked> أكّد على الفصحى وتجنّب العامية والألفاظ الدخيلة</label>
     </div>
-    <div class="row">
-      <div><label for="genre">نوع الكتاب</label>
-        <select id="genre">
-          <option value="auto" selected>تلقائي</option>
-          <option value="novel">رواية / أدب</option>
-          <option value="history">تاريخ</option>
-          <option value="philosophy">فلسفة</option>
-          <option value="science">علمي / أكاديمي</option>
-          <option value="religion">ديني / روحاني</option>
-          <option value="biography">سيرة / مذكرات</option>
-          <option value="selfhelp">تطوير ذات / ثقافة عامة</option>
-        </select></div>
-      <div><label for="dialog">لغة الحوار</label>
-        <select id="dialog">
-          <option value="fusha" selected>فصحى راقية</option>
-          <option value="simple">فصحى مبسطة قريبة من الكلام</option>
-        </select></div>
+    <div class="grp">
+      <div class="cap">الأسماء والأرقام والتشكيل</div>
+      <div class="row">
+        <div><label for="names">أسماء الأعلام</label>
+          <select id="names"><option value="arabize" selected>تعريب بالحروف العربية</option><option value="arabize_latin">تعريب + الأصل اللاتيني عند أول ظهور</option><option value="keep">إبقاء الأصل اللاتيني</option></select></div>
+        <div><label for="digits">الأرقام</label>
+          <select id="digits"><option value="western" selected>غربية 123</option><option value="indic">هندية ١٢٣</option></select></div>
+      </div>
+      <label for="tashkeel">التشكيل</label>
+      <select id="tashkeel"><option value="none" selected>بلا تشكيل (إلا عند اللبس)</option><option value="ambiguous">تشكيل الكلمات الملتبسة والأعلام</option></select>
     </div>
-    <div class="row">
-      <div><label for="names">أسماء الأعلام</label>
-        <select id="names">
-          <option value="arabize" selected>تعريب بالحروف العربية</option>
-          <option value="arabize_latin">تعريب + الأصل اللاتيني عند أول ظهور</option>
-          <option value="keep">إبقاء الأصل اللاتيني</option>
-        </select></div>
-      <div><label for="digits">الأرقام</label>
-        <select id="digits">
-          <option value="western" selected>غربية 123</option>
-          <option value="indic">هندية ١٢٣</option>
-        </select></div>
+    <div class="grp">
+      <div class="cap">المسرد</div>
+      <label for="gloss">مسرد المصطلحات (سطر لكل مصطلح: الأصل = الترجمة)</label>
+      <textarea id="gloss" autocomplete="off" placeholder="Hogwarts = هوغورتس&#10;the Ministry = الوزارة"></textarea>
+      <button type="button" class="sec" id="autoGloss" style="width:100%;margin-top:8px">استخراج مسرد تلقائي من الكتاب</button>
+      <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها.</div>
     </div>
-    <label for="tashkeel">التشكيل</label>
-    <select id="tashkeel">
-      <option value="none" selected>بلا تشكيل (إلا عند اللبس)</option>
-      <option value="ambiguous">تشكيل الكلمات الملتبسة والأعلام</option>
-    </select>
-    <label for="gloss">مسرد المصطلحات (سطر لكل مصطلح: الأصل = الترجمة)</label>
-    <textarea id="gloss" autocomplete="off" placeholder="Hogwarts = هوغورتس&#10;the Ministry = الوزارة"></textarea>
-    <button type="button" class="sec" id="autoGloss" style="width:100%;margin-top:8px">استخراج مسرد تلقائي من الكتاب</button>
-    <div class="hint" id="glossInfo">يقرأ عيّنات من الكتاب ويقترح ترجمة ثابتة للأسماء والمصطلحات، وتستطيع تعديلها.</div>
-    <label><input type="checkbox" id="strict" checked> أكّد على الفصحى وتجنّب العامية والألفاظ الدخيلة</label>
-    <label><input type="checkbox" id="notes" checked> اجمع شروحات الكلمات في نهاية الكتاب (مرقّمة ومرتبطة بروابط)</label>
-    <label for="ndens">كثافة الشروحات</label>
-    <select id="ndens"><option value="low" selected>قليلة (الغامض فقط)</option><option value="mid">متوسطة</option><option value="high">كثيرة</option></select>
-    <label><input type="checkbox" id="keepHeads" checked> انقل عناوين الفصول من الكتاب الأصلي (يُطبَّق عند اختيار الكتاب)</label>
-    <label><input type="checkbox" id="toc" checked> أضف فهرساً مرتبطاً بالعناوين في ملف docx</label>
+    <div class="grp">
+      <div class="cap">الشروحات والعناوين</div>
+      <label><input type="checkbox" id="notes" checked> اجمع شروحات الكلمات في نهاية الكتاب (مرقّمة ومرتبطة بروابط)</label>
+      <label for="ndens">كثافة الشروحات</label>
+      <select id="ndens"><option value="low" selected>قليلة (الغامض فقط)</option><option value="mid">متوسطة</option><option value="high">كثيرة</option></select>
+      <label><input type="checkbox" id="keepHeads" checked> انقل عناوين الفصول من الكتاب الأصلي (يُطبَّق عند اختيار الكتاب)</label>
+      <label><input type="checkbox" id="toc" checked> أضف فهرساً مرتبطاً بالعناوين في ملف docx</label>
+    </div>
   </details>
 
   <label for="extra">تعليمات إضافية (اختياري)</label>
@@ -216,42 +189,18 @@ button.sec{background:rgba(255,255,255,.06)}
       <div><label for="temp">درجة الحرارة</label><input type="number" id="temp" value="0.3" min="0" max="1" step="0.1"></div>
     </div>
     <label for="think">مستوى التفكير (الأسرع والأوفر للترجمة: منخفض)</label>
-    <select id="think">
-      <option value="low" selected>منخفض</option>
-      <option value="minimal">أدنى</option>
-      <option value="medium">متوسط</option>
-      <option value="high">عالٍ</option>
-      <option value="">افتراضي النموذج (لا يُرسَل)</option>
-    </select>
+    <select id="think"><option value="low" selected>منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select>
     <label><input type="checkbox" id="rtl" checked> اتجاه الملف الناتج من اليمين إلى اليسار</label>
     <label><input type="checkbox" id="safe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح في الواجهة البرمجية</label>
   </details>
+</section>
 
-</div>
-
-<div class="card hero">
-  <h2>التقدم</h2>
-  <div class="meta"><span id="pct">0%</span><span id="eta"></span></div>
-  <div class="bar"><i id="fill"></i></div>
-  <div class="hint" id="status">في انتظار ملف…</div>
-  <label for="outName">اسم ملف docx (اتركه فارغاً لاستخدام اسم الكتاب)</label>
-  <div class="keyrow"><input type="text" id="outName" autocomplete="off" placeholder="مثال: الكائنات الهجينة"><button type="button" class="sec" id="trName">ترجمة الاسم</button></div>
-  <div class="btns">
-    <button id="dlDocx" class="sec" disabled>تنزيل docx</button>
-    <button id="reset" class="sec">مسح التقدم</button>
-    <button id="saveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
-    <button id="loadProg" class="sec" type="button">استئناف من ملف</button>
-    <input type="file" id="progFile" accept=".json,application/json" hidden>
-  </div>
-  <div class="hint" style="margin-top:10px">للخروج من المتصفح: احفظ «ملف الاستكمال»، وعند العودة اختر الكتاب نفسه ثم «استئناف من ملف».</div>
-</div>
-
-<details class="card" id="notesCard"><summary>إدارة الشروحات</summary>
+<details class="card c-notes" id="notesCard"><summary>إدارة الشروحات</summary>
   <div class="hint" id="notesInfo" style="margin-top:10px"></div>
   <div id="notesList"></div>
 </details>
 
-<details class="card" id="rev"><summary>مراجعة المقاطع وتعديلها</summary>
+<details class="card c-rev" id="rev"><summary>مراجعة المقاطع وتعديلها</summary>
   <div class="btns" style="margin-top:12px"><button class="sec" id="qcRun" type="button">فحص جودة الترجمة</button></div>
   <div class="hint" id="qcInfo" style="margin-top:6px"></div>
   <div id="qcList"></div>
@@ -263,10 +212,35 @@ button.sec{background:rgba(255,255,255,.06)}
   <div class="hint" id="revInfo"></div>
 </details>
 
-<details class="card"><summary>سجل العمليات</summary><div id="log"></div></details>
+</div>
+<div class="colB">
+
+<section class="card hero c-prog">
+  <h2>التقدم</h2>
+  <div class="meta"><span id="pct">0%</span><span id="eta"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="hint" id="status">في انتظار ملف…</div>
+  <label for="outName">اسم ملف docx (اتركه فارغاً لاستخدام اسم الكتاب)</label>
+  <div class="keyrow"><input type="text" id="outName" autocomplete="off" placeholder="مثال: الكائنات الهجينة"><button type="button" class="sec" id="trName">ترجمة الاسم</button></div>
+  <div class="btns">
+    <button id="dlDocx" disabled>تنزيل docx</button>
+    <button id="saveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
+    <button id="loadProg" class="sec" type="button">استئناف من ملف</button>
+    <button id="reset" class="sec">مسح التقدم</button>
+    <input type="file" id="progFile" accept=".json,application/json" hidden>
+  </div>
+  <div class="hint" style="margin-top:10px">للخروج من المتصفح: احفظ «ملف الاستكمال»، وعند العودة اختر الكتاب نفسه ثم «استئناف من ملف».</div>
+</section>
+
+<section class="card c-log">
+  <div class="loghead"><h2>سجل العمليات</h2><div class="logbtns"><button class="sec sm" id="logCopy" type="button">نسخ</button><button class="sec sm" id="logClear" type="button">مسح</button></div></div>
+  <div id="log" role="log" aria-live="polite"></div>
+</section>
+
+</div>
 </main>
 
-<div class="dock"><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" class="sec" disabled>إيقاف</button></div></div>
+<div class="dock"><span class="dockbar"><i id="dockFill"></i></span><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" disabled>إيقاف</button></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -275,12 +249,24 @@ let paras = [], baseName = 'book', chunks = [], results = [], stopFlag = false, 
 class Fatal extends Error {}
 class Stopped extends Error {}
 
-function log(msg, cls) {
+let LOGS = [];
+function logRow(r) {
+  const box = $('log'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const d = document.createElement('div');
-  if (cls) d.className = cls;
-  d.textContent = msg;
-  $('log').appendChild(d);
-  $('log').scrollTop = $('log').scrollHeight;
+  d.className = 'lr ' + (r.c || '');
+  if (r.c === 'sep') d.textContent = r.m;
+  else {
+    const t = document.createElement('time'); t.textContent = r.t;
+    const m = document.createElement('span'); m.textContent = r.m;
+    d.append(t, m);
+  }
+  box.appendChild(d);
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function log(msg, cls) {
+  const r = { t: new Date().toLocaleTimeString('en-GB'), m: msg, c: cls || (msg.startsWith('✓') ? 'ok' : '') };
+  LOGS.push(r); LOGS = LOGS.slice(-200); logRow(r);
+  try { localStorage.setItem('bt_log', JSON.stringify(LOGS)); } catch (e) { /* تجاهل */ }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -500,7 +486,7 @@ Explain each term once only: never mark the same term twice in a passage, and ne
 
 function getModel() {
   const sel = $('modelSel').value;
-  return (sel === '__custom' ? $('model').value.trim() : sel) || modelList[0].id;
+  return (sel === '__custom' ? $('model').value.trim() : sel) || modelIds()[0];
 }
 
 const noSysModels = new Set();
@@ -643,36 +629,48 @@ async function translateRobust(list, ctx) {
 const GEM = 'https://generativelanguage.googleapis.com/v1beta/models';
 const BASE_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
   'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
-let modelList = BASE_MODELS.map(id => ({ id, st: '' }));
+// يُحفظ فقط: ما أُضيف من حسابك (extra) وما ثبت أنه غير متاح (gone). حالات ✓ و⏱ تخص الجلسة الحالية فقط.
+let store = { extra: [], gone: [] };
 try {
-  const m = JSON.parse(localStorage.getItem('bt_models_gemini') || localStorage.getItem('bt_models') || 'null');
-  if (Array.isArray(m) && m.length) modelList = m;
+  const o = JSON.parse(localStorage.getItem('bt_models_v2') || 'null');
+  if (o) store = { extra: o.extra || [], gone: o.gone || [] };
+  localStorage.removeItem('bt_models_gemini'); localStorage.removeItem('bt_models');
 } catch (e) {}
+const saveStore = () => { try { localStorage.setItem('bt_models_v2', JSON.stringify(store)); } catch (e) {} };
+const mstat = {};
+const modelIds = () => [...new Set([...BASE_MODELS, ...store.extra])].filter(id => !store.gone.includes(id));
 function renderModels(selected) {
   const sel = $('modelSel'); sel.innerHTML = '';
-  modelList.forEach(m => {
-    const o = document.createElement('option'); o.value = m.id;
-    o.textContent = (m.st === 'ok' ? '✓ ' : m.st === 'busy' ? '⚠ ' : '') + m.id; sel.appendChild(o);
+  modelIds().forEach(id => {
+    const o = document.createElement('option'); o.value = id;
+    o.textContent = (mstat[id] === 'ok' ? '✓ ' : mstat[id] === 'busy' ? '⏱ ' : '') + id; sel.appendChild(o);
   });
   const c = document.createElement('option'); c.value = '__custom'; c.textContent = 'آخر… (اكتب المعرّف يدوياً)'; sel.appendChild(c);
   sel.value = [...sel.options].some(o => o.value === selected) ? selected : sel.options[0].value;
   syncModelBox();
 }
+// ok = يعمل | busy = موجود لكن عليه ضغط/غير مؤكد | no = غير متاح فعلاً | badkey
 async function probe(id, key) {
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
   try {
     const res = await fetch(`${GEM}/${encodeURIComponent(id)}:generateContent`, {
       method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 8 } })
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 16 } })
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return 'ok';
     const msg = (data.error && data.error.message) || '';
     if (res.status === 400 && /api key/i.test(msg)) return 'badkey';
-    if (res.status === 429) return /limit: ?0/i.test(msg) ? 'no' : 'busy';
-    if ([400, 403, 404].includes(res.status)) return 'no';
+    if (res.status === 404) return 'no';
+    if (res.status === 429 && /limit: ?0\b/i.test(msg)) return 'no';
+    if (res.status === 403 && !/api key|referer|quota/i.test(msg)) return 'no';
     return 'busy';
   } catch (e) { return 'busy'; } finally { clearTimeout(tm); }
+}
+async function pool(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
+  return out;
 }
 $('scan').addEventListener('click', async () => {
   const key = $('key').value.trim(), info = $('scanInfo'), btn = $('scan');
@@ -692,24 +690,40 @@ $('scan').addEventListener('click', async () => {
         });
         tok = d.nextPageToken || '';
       } while (tok);
-    } catch (e) { info.textContent = 'تعذّر جلب القائمة: ' + e.message; return; }
+    } catch (e) { info.textContent = 'تعذّر جلب القائمة: ' + e.message; log('تعذّر جلب قائمة النماذج: ' + e.message, 'err'); return; }
     const skip = /embed|tts|image|live|audio|imagen|veo|robotics|computer|research|gemini-4-(carbon|argon|neon)|pro-preview|3\.1-pro/i;
     const extra = [...listed].filter(id => !BASE_MODELS.includes(id) && !skip.test(id) &&
       (/^gemma-/.test(id) || /^gemini-[\d.]+-flash(-lite)?(-preview)?$/.test(id)));
-    const cands = [...BASE_MODELS.filter(id => listed.has(id)), ...extra].slice(0, 14);
-    if (!cands.length) { info.textContent = 'لا توجد نماذج مناسبة في حسابك.'; return; }
+    const cands = [...new Set([...BASE_MODELS, ...extra])].slice(0, 16);
     let done = 0;
-    const sts = await Promise.all(cands.map(id => probe(id, key).then(st => { info.textContent = `فحص ${++done}/${cands.length}…`; return st; })));
-    if (sts.includes('badkey')) { info.textContent = 'المفتاح غير صالح.'; return; }
-    const keep = cands.map((id, i) => ({ id, st: sts[i] })).filter(m => m.st !== 'no');
-    if (!keep.some(m => m.st === 'ok')) { info.textContent = 'لم ينجح أي نموذج الآن؛ أبقيت القائمة كما هي. جرّب لاحقاً.'; return; }
-    keep.sort((x, y) => (y.st === 'ok') - (x.st === 'ok'));
-    modelList = keep;
-    try { localStorage.setItem('bt_models_gemini', JSON.stringify(keep)); } catch (e) {}
+    log(`بدء فحص ${cands.length} نموذجاً (ثلاثة في الوقت نفسه).`);
+    const sts = await pool(cands, 3, async id => { const st = await probe(id, key); info.textContent = `فحص ${++done}/${cands.length}…`; return st; });
+    if (sts.includes('badkey')) { info.textContent = 'المفتاح غير صالح.'; log('المفتاح غير صالح.', 'err'); return; }
+    const again = cands.map((_, i) => i).filter(i => sts[i] === 'busy');
+    if (again.length) {
+      info.textContent = `إعادة فحص ${again.length} نموذجاً مشغولاً…`;
+      await sleep(3000);
+      const r2 = await pool(again, 2, i => probe(cands[i], key));
+      again.forEach((i, k) => { sts[i] = r2[k]; });
+    }
+    if (!sts.includes('ok')) { info.textContent = 'لم ينجح أي نموذج الآن؛ لم أغيّر القائمة. جرّب لاحقاً.'; log('لم ينجح أي نموذج في الفحص؛ تُركت القائمة كما هي.', 'warn'); return; }
+    const gone = new Set(store.gone);
+    cands.forEach((id, i) => { if (sts[i] === 'no') gone.add(id); else { gone.delete(id); mstat[id] = sts[i]; } });
+    store.gone = [...gone];
+    store.extra = [...new Set([...store.extra, ...extra])].filter(id => !gone.has(id));
+    saveStore();
+    cands.forEach((id, i) => log(`${id} — ${{ ok: 'يعمل', busy: 'موجود لكن مشغول الآن', no: 'غير متاح لحسابك (حُذف)' }[sts[i]]}`, sts[i] === 'ok' ? 'ok' : sts[i] === 'no' ? 'err' : 'warn'));
     renderModels($('modelSel').value);
     saveSettings();
-    info.textContent = `يعمل ${keep.filter(m => m.st === 'ok').length} نموذجاً (✓)، وحُذف ${cands.length - keep.length} لا يعمل. ⚠ = مشغول مؤقتاً.`;
+    const c = k => sts.filter(x => x === k).length;
+    info.textContent = `يعمل ${c('ok')}، مشغول ${c('busy')}، حُذف ${c('no')}.`;
   } finally { btn.disabled = false; }
+});
+$('scanReset').addEventListener('click', () => {
+  store = { extra: [], gone: [] }; saveStore();
+  Object.keys(mstat).forEach(k => delete mstat[k]);
+  renderModels($('modelSel').value); saveSettings();
+  $('scanInfo').textContent = 'أُعيدت القائمة الأصلية.';
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
@@ -745,7 +759,7 @@ SAVED.forEach(id => { $(id).addEventListener('change', saveSettings); $(id).addE
 let fileKey = '', wl = null, saveWarned = false;
 function setProgress(d, t) {
   const p = t ? Math.round(d / t * 100) : 0;
-  $('fill').style.width = p + '%'; $('pct').textContent = p + '%';
+  $('fill').style.width = p + '%'; $('dockFill').style.width = p + '%'; $('pct').textContent = p + '%';
   document.title = d && d < t ? `(${d}/${t}) مترجم الكتب` : 'مترجم الكتب';
 }
 function saveProgress() {
@@ -832,6 +846,7 @@ $('start').addEventListener('click', async () => {
     chunks = makeChunks(paras, max); chunks.maxUsed = max; results = new Array(chunks.length).fill(null);
   }
   running = true; stopFlag = false; keepAwake(true);
+  log(`بدء الترجمة بنموذج ${getModel()} — ${chunks.length} مقطعاً.`);
   const t0 = Date.now(); let done0 = 0;
   $('start').disabled = true; $('stop').disabled = false;
   const delay = (parseFloat($('delay').value) || 0) * 1000;
@@ -1132,6 +1147,18 @@ $('revRe').addEventListener('click', async () => {
   } catch (e) { $('revInfo').textContent = e.message || 'تعذّرت الإعادة.'; }
   finally { maxTries = Infinity; curChunk = -1; btn.disabled = false; }
 });
+
+/* ---------- السجل الدائم ---------- */
+$('logClear').addEventListener('click', () => { LOGS = []; $('log').innerHTML = ''; try { localStorage.removeItem('bt_log'); } catch (e) {} });
+$('logCopy').addEventListener('click', async () => {
+  const txt = LOGS.filter(r => r.t).map(r => `${r.t}  ${r.m}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('logCopy').textContent = 'تم النسخ'; } catch (e) { $('logCopy').textContent = 'تعذّر النسخ'; }
+  setTimeout(() => { $('logCopy').textContent = 'نسخ'; }, 1800);
+});
+try {
+  const prev = JSON.parse(localStorage.getItem('bt_log') || '[]');
+  if (prev.length) { prev.forEach(logRow); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }); LOGS = prev; }
+} catch (e) { /* تجاهل */ }
 </script>
 </body>
 </html>
