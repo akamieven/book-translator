@@ -127,7 +127,14 @@ details.card>summary{margin:0}
     <button type="button" class="sec" id="scanReset">استعادة القائمة</button>
   </div>
   <div class="hint" id="scanInfo">✓ يعمل الآن · ⏱ موجود لكن مشغول مؤقتاً · بلا علامة: لم يُفحص بعد. النماذج غير المتاحة لحسابك فقط هي التي تُحذف.</div>
-  <div class="hint">عند فشل النموذج يبقى التطبيق يعيد المحاولة معه حتى ينجح، ولا يتحوّل إلى نموذج آخر.</div>
+  <div class="hint">الأخطاء المؤقتة (ازدحام الخادم، حد الدقيقة) يعيد التطبيق فيها المحاولة مع النموذج نفسه. أما انتهاء الحصة اليومية فيُحوِّل فوراً إلى التالي في الترتيب.</div>
+  <label><input type="checkbox" id="autoSwitch" checked> عند انتهاء الحصة اليومية لنموذج، انتقل فوراً إلى النموذج التالي</label>
+  <details>
+    <summary>ترتيب النماذج (الأفضل أولاً)</summary>
+    <textarea id="chain" autocomplete="off" style="min-height:200px;direction:ltr;text-align:left"></textarea>
+    <div class="hint">سطر لكل نموذج. يبدأ التطبيق بالنموذج المختار في القائمة أعلاه، وعند انتهاء حصته اليوم ينتقل إلى ما بعده في هذا الترتيب. تتجدد الحصة اليومية منتصف الليل بتوقيت المحيط الهادئ. النماذج التي لا تدعم تعليمات النظام (مثل Gemma) تُجرَّب أخيراً دائماً، ويُضاف إليها ما يكتشفه «الفحص» في حسابك.</div>
+    <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="chainReset">استعادة الترتيب المقترح</button><button type="button" class="sec" id="exhClear">مسح علامات «انتهت حصته»</button></div>
+  </details>
 
   <details>
     <summary>تخصيص الترجمة</summary>
@@ -193,10 +200,10 @@ details.card>summary{margin:0}
       <div><label for="delay">الانتظار بين الطلبات (ثانية)</label><input type="number" id="delay" value="6" min="0" max="60"></div>
     </div>
     <div class="row">
-      <div><label for="maxout">أقصى مخرجات (توكن)</label><input type="number" id="maxout" value="16384" min="2048" max="65536"></div>
-      <div><label for="temp">درجة الحرارة</label><input type="number" id="temp" value="0.3" min="0" max="1" step="0.1"></div>
+      <div><label for="maxout">أقصى مخرجات (توكن)</label><input type="number" id="maxout" value="32768" min="2048" max="65536"></div>
+      <div><label for="temp">درجة الحرارة (لنماذج 2.5 وGemma فقط)</label><input type="number" id="temp" value="0.2" min="0" max="1" step="0.1"></div>
     </div>
-    <label for="think">مستوى التفكير (الأسرع والأوفر للترجمة: منخفض)</label>
+    <label for="think">مستوى التفكير (الأسرع والأوفر للترجمة: منخفض). في نماذج 2.5 يُحوَّل إلى ميزانية رموز تفكير</label>
     <select id="think"><option value="low" selected>منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select>
     <label><input type="checkbox" id="rtl" checked> اتجاه الملف الناتج من اليمين إلى اليسار</label>
     <label><input type="checkbox" id="safe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح في الواجهة البرمجية</label>
@@ -634,7 +641,41 @@ function getModel() {
   return (sel === '__custom' ? $('model').value.trim() : sel) || modelIds()[0];
 }
 
-const noSysModels = new Set();
+/* ---------- التبديل التلقائي عند انتهاء الحصة اليومية ---------- */
+// الترتيب المقترح: الأقوى أولاً (الحصة اليومية للمعاينات الأحدث صغيرة، ونماذج lite حصتها كبيرة فتأتي أخيراً كملاذ)
+const DEFAULT_CHAIN = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash',
+  'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+let EXH = {};
+try { EXH = JSON.parse(localStorage.getItem('bt_exh') || '{}'); } catch (e) {}
+const saveExh = () => { try { localStorage.setItem('bt_exh', JSON.stringify(EXH)); } catch (e) {} };
+function exhausted(id) { return (EXH[id] || 0) > Date.now(); }
+function nextPacificMidnight() {
+  const la = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const next = new Date(la); next.setHours(24, 0, 0, 0);
+  return Date.now() + (next - la);
+}
+function markExhausted(id) { EXH[id] = nextPacificMidnight(); saveExh(); renderModels($('modelSel').value); }
+const chainList = () => $('chain').value.split('\n').map(x => x.trim()).filter(Boolean);
+// النموذج المختار أولاً، ثم ما بعده في الترتيب (أو كل الترتيب إن لم يكن ضمنه)؛ يُتخطّى ما انتهت حصته اليوم
+const limitedModel = m => /^gemma/i.test(m);   // لا تدعم تعليمات النظام ولا إعداد التفكير
+function pickModel(sel) {
+  if (!$('autoSwitch').checked) return sel;
+  const ch = chainList(), i = ch.indexOf(sel);
+  const all = [...new Set([sel, ...(i >= 0 ? ch.slice(i + 1) : ch), ...modelIds()])];
+  const full = all.filter(m => m === sel || !limitedModel(m)), weak = all.filter(m => m !== sel && limitedModel(m));
+  return [...full, ...weak].find(m => !exhausted(m)) || null;
+}
+const retrySecs = (msg, data) => {
+  const m = /retry in ([\d.]+)\s*s/i.exec(msg) || /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(JSON.stringify(data || {}));
+  return m ? parseFloat(m[1]) : 0;
+};
+const isDaily = (msg, data) => /per ?day|daily|limit: ?0\b/i.test(msg) || /PerDay/i.test(JSON.stringify(data || {})) || retrySecs(msg, data) > 3600;
+$('chainReset').addEventListener('click', () => { $('chain').value = DEFAULT_CHAIN.join('\n'); saveSettings(); });
+$('exhClear').addEventListener('click', () => { EXH = {}; saveExh(); renderModels($('modelSel').value); $('scanInfo').textContent = 'مُسحت علامات انتهاء الحصة.'; });
+
+const noSysModels = new Set(), noThinkModels = new Set();
+const noSys = m => noSysModels.has(m) || /^gemma/i.test(m);
+const noThink = m => noThinkModels.has(m) || /^(gemini-2\.|gemma)/i.test(m);
 
 async function waitStop(ms) {
   const end = Date.now() + ms;
@@ -645,7 +686,6 @@ async function waitStop(ms) {
 }
 
 async function callGemini(text, ctx) {
-  const model = getModel();
   const key = $('key').value.trim();
   let userText = '';
   if (ctx && ctx.src) {
@@ -653,38 +693,49 @@ async function callGemini(text, ctx) {
   }
   userText += text;
   const sys = sysOverride || systemPrompt();
-
-  const body = {
-    contents: [{ role: 'user', parts: [{ text: userText }] }],
-    generationConfig: {
-      temperature: parseFloat($('temp').value) || 0.3,
-      maxOutputTokens: parseInt($('maxout').value, 10) || 16384
+  const think = $('think').value, safe = $('safe').checked;
+  const makeBody = m => {
+    const b = {
+      contents: [{ role: 'user', parts: [{ text: noSys(m) ? sys + '\n\n==========\n\n' + userText : userText }] }],
+      generationConfig: { maxOutputTokens: parseInt($('maxout').value, 10) || 32768 }
+    };
+    // الحرارة تُرسَل لنماذج 2.5 وGemma فقط؛ نماذج 3.x وHydrogen تبقى على افتراضي جوجل (1.0) لأنه الموصى به لها
+    const tv = parseFloat($('temp').value);
+    if (/^(gemini-2\.|gemma)/i.test(m) && Number.isFinite(tv)) b.generationConfig.temperature = tv;
+    if (!noSys(m)) b.systemInstruction = { parts: [{ text: sys }] };
+    if (think && !noThink(m)) b.generationConfig.thinkingConfig = { thinkingLevel: think };
+    else if (think && /^gemini-2\.5/i.test(m) && !noThinkModels.has(m)) {
+      // نماذج 2.5 لا تعرف thinkingLevel؛ تُضبط بميزانية رموز التفكير (وتُحتسب من حد المخرجات فنرفعه عند الحاجة)
+      const bud = { minimal: 0, low: 1024, medium: 4096, high: 8192 }[think];
+      if (bud !== undefined) {
+        b.generationConfig.thinkingConfig = { thinkingBudget: bud };
+        b.generationConfig.maxOutputTokens = Math.min(65536, Math.max(b.generationConfig.maxOutputTokens, bud + 6000));
+      }
     }
-  };
-  const mergeSys = () => {
-    delete body.systemInstruction;
-    body.contents[0].parts[0].text = sys + '\n\n==========\n\n' + userText;
-  };
-  if (noSysModels.has(model)) mergeSys();
-  else body.systemInstruction = { parts: [{ text: sys }] };
-
-  const think = $('think').value;
-  if (think) body.generationConfig.thinkingConfig = { thinkingLevel: think };
-  if ($('safe').checked) {
-    body.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+    if (safe) b.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
       .map(c => ({ category: c, threshold: 'BLOCK_NONE' }));
-  }
+    return b;
+  };
+  const chosen = getModel(), none = () => new Fatal('انتهت الحصة اليومية لكل النماذج في الترتيب. التقدم محفوظ؛ أكمل غداً (تتجدد الحصة منتصف الليل بتوقيت المحيط الهادئ) أو أضف نموذجاً آخر.');
+  let model = pickModel(chosen);
+  if (!model) throw none();
+  let body = makeBody(model);
+  const switchModel = why => {
+    markExhausted(model);
+    const nx = pickModel(chosen);
+    if (!nx) throw none();
+    log(`${why} (${model}) — انتقلتُ فوراً إلى ${nx}.`, 'warn');
+    model = nx; body = makeBody(model);
+  };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-
-  // يعيد المحاولة مع النموذج نفسه بلا نهاية حتى ينجح أو تضغط «إيقاف»
+  // أخطاء الشبكة والخادم وحد الدقيقة: إعادة المحاولة مع النموذج نفسه. وانتهاء الحصة اليومية: انتقال فوري للتالي.
   for (let attempt = 1; ; attempt++) {
     if (stopFlag) throw new Stopped();
     const backoff = Math.min(8000 * attempt, 60000);
     if (attempt > maxTries) throw new Fatal('تعذّر إكمال الطلب الآن، حاول لاحقاً.');
     let res, data;
     try {
-      res = await fetch(url, {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify(body)
@@ -699,13 +750,15 @@ async function callGemini(text, ctx) {
     if (!res.ok) {
       const msg = (data.error && data.error.message) || res.statusText;
       if (res.status === 429) {
-        if (/per ?day|daily/i.test(msg)) {
-          if (maxTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر المزوّد.');
+        if (isDaily(msg, data)) {
+          if ($('autoSwitch').checked) { switchModel('انتهت حصته اليومية'); attempt = 0; continue; }
+          if (maxTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر النموذج.');
           log('الحصة اليومية منتهية. سأعيد المحاولة كل 5 دقائق مع نفس النموذج (اضغط إيقاف للخروج، والتقدم محفوظ).', 'warn');
           await waitStop(300000);
         } else {
-          const w = Math.min(20000 * attempt, 120000);
-          log(`تجاوز حد الطلبات، انتظار ${w / 1000} ثانية…`, 'warn');
+          const rs = retrySecs(msg, data);
+          const w = rs ? Math.min((rs + 1) * 1000, 120000) : Math.min(20000 * attempt, 120000);
+          log(`حد الطلبات في الدقيقة (${model})، انتظار ${Math.ceil(w / 1000)} ثانية…`, 'warn');
           await waitStop(w);
         }
         continue;
@@ -717,16 +770,16 @@ async function callGemini(text, ctx) {
       }
       if (res.status === 400 && /thinking/i.test(msg) && body.generationConfig.thinkingConfig) {
         log('النموذج لا يقبل إعداد التفكير، سيُرسَل الطلب بدونه.', 'warn');
-        delete body.generationConfig.thinkingConfig;
+        noThinkModels.add(model); body = makeBody(model);
         continue;
       }
       if (res.status === 400 && /(system|developer) ?instruction/i.test(msg) && body.systemInstruction) {
         log('النموذج لا يدعم تعليمات النظام، سأضمّنها في نص الطلب.', 'warn');
-        noSysModels.add(model);
-        mergeSys();
+        noSysModels.add(model); body = makeBody(model);
         continue;
       }
       if (res.status === 400 && /safety|block/i.test(msg)) return { status: 'blocked', reason: msg };
+      if (res.status === 404 && $('autoSwitch').checked) { switchModel('النموذج غير متاح لمفتاحك'); attempt = 0; continue; }
       throw new Fatal(`خطأ ${res.status}: ${msg}`);
     }
 
@@ -772,8 +825,7 @@ async function translateRobust(list, ctx) {
 
 /* ---------- قائمة النماذج وفحصها ---------- */
 const GEM = 'https://generativelanguage.googleapis.com/v1beta/models';
-const BASE_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite',
-  'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
+const BASE_MODELS = DEFAULT_CHAIN.slice();
 // يُحفظ فقط: ما أُضيف من حسابك (extra) وما ثبت أنه غير متاح (gone). حالات ✓ و⏱ تخص الجلسة الحالية فقط.
 let store = { extra: [], gone: [] };
 try {
@@ -788,7 +840,7 @@ function renderModels(selected) {
   const sel = $('modelSel'); sel.innerHTML = '';
   modelIds().forEach(id => {
     const o = document.createElement('option'); o.value = id;
-    o.textContent = (mstat[id] === 'ok' ? '✓ ' : mstat[id] === 'busy' ? '⏱ ' : '') + id; sel.appendChild(o);
+    o.textContent = (exhausted(id) ? '⛔ ' : mstat[id] === 'ok' ? '✓ ' : mstat[id] === 'busy' ? '⏱ ' : '') + id; sel.appendChild(o);
   });
   const c = document.createElement('option'); c.value = '__custom'; c.textContent = 'آخر… (اكتب المعرّف يدوياً)'; sel.appendChild(c);
   sel.value = [...sel.options].some(o => o.value === selected) ? selected : sel.options[0].value;
@@ -872,7 +924,7 @@ $('scanReset').addEventListener('click', () => {
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
-const SAVED = ['keepImgs', 'notes', 'ndens', 'keepHeads', 'toc', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+const SAVED = ['autoSwitch', 'chain', 'keepImgs', 'notes', 'ndens', 'keepHeads', 'toc', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
   'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
 function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
 function saveSettings() {
@@ -894,8 +946,10 @@ function loadSettings() {
     });
   } catch (e) { /* تجاهل */ }
 }
+$('chain').value = DEFAULT_CHAIN.join('\n');
 renderModels();
 loadSettings();
+try { if (localStorage.getItem('bt_chain_ver') !== '2') { $('chain').value = chainList().filter(m => m !== 'gemini-2.5-pro').join('\n'); localStorage.setItem('bt_chain_ver', '2'); saveSettings(); } } catch (e) {}
 syncModelBox();
 $('modelSel').addEventListener('change', syncModelBox);
 SAVED.forEach(id => { $(id).addEventListener('change', saveSettings); $(id).addEventListener('input', saveSettings); });
