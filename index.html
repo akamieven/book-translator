@@ -702,6 +702,8 @@ async function callGemini(text, ctx) {
     // الحرارة تُرسَل لنماذج 2.5 وGemma فقط؛ نماذج 3.x وHydrogen تبقى على افتراضي جوجل (1.0) لأنه الموصى به لها
     const tv = parseFloat($('temp').value);
     if (/^(gemini-2\.|gemma)/i.test(m) && Number.isFinite(tv)) b.generationConfig.temperature = tv;
+    // Gemma تتوقف مخرجاتها عند 8192 رمزاً؛ تجاوز ذلك يُرجع خطأ 400 في آخر ملاذ
+    if (/^gemma/i.test(m)) b.generationConfig.maxOutputTokens = Math.min(b.generationConfig.maxOutputTokens, 8192);
     if (!noSys(m)) b.systemInstruction = { parts: [{ text: sys }] };
     if (think && !noThink(m)) b.generationConfig.thinkingConfig = { thinkingLevel: think };
     else if (think && /^gemini-2\.5/i.test(m) && !noThinkModels.has(m)) {
