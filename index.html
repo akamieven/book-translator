@@ -97,12 +97,31 @@ details.card>summary{margin:0}
 .nrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--ln)}
 .nrow span{grid-column:1;color:var(--mut);font-size:.9rem}
 .nrow button{grid-column:2;grid-row:1/3;padding:6px 12px;min-height:36px}
+[hidden]{display:none!important}
+.tabs{max-width:640px;margin:0 auto 14px;display:flex;gap:6px;padding:4px;background:var(--sf2);border:1px solid var(--ln);border-radius:12px}
+.tabs button{flex:1;background:transparent;color:var(--mut);border-color:transparent;font-weight:500}
+.tabs button.on{background:var(--bl);color:var(--onbl);border-color:var(--bl);font-weight:600}
+@media (min-width:960px){.tabs{max-width:1100px}#olog{max-height:42vh}}
+#ofill,#odockFill{display:block;height:100%;width:0;background:var(--bl);transition:width .4s}
+#ofill{border-radius:99px}
+#odockFill{background:linear-gradient(90deg,var(--bl),var(--rd))}
+.hero #ofill{background:linear-gradient(90deg,#5b9bff,#9cc3ff)}
+#opct{font-family:Amiri,serif;font-size:3.2rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+#ostatus{font-size:.92rem;color:#d7e1f7}
+.hero #oeta{color:#a9b7d6}
+#ostart{flex:1;font-size:1.05rem;min-height:50px}
+#ostop{min-width:96px;min-height:50px;background:transparent;color:var(--rd);border-color:var(--rd)}
+#ostop:not(:disabled){background:color-mix(in srgb,var(--rd) 12%,transparent)}
+#olog{margin-top:12px;max-height:340px;overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);padding:6px 0;font-size:.92rem;line-height:1.65}
+#olog:empty::before{content:"سيظهر هنا ما يجري أثناء التفريغ.";display:block;padding:10px 12px;color:var(--mut)}
+#oprev{min-height:260px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top"><h1>مترجم الكتب</h1><p>ترجمة أدبية فصيحة عبر Gemini API</p></header>
-<main class="layout">
+<nav class="tabs" aria-label="الأدوات"><button type="button" class="on" id="tabTr">ترجمة الكتب</button><button type="button" id="tabOcr">تفريغ PDF</button></nav>
+<main class="layout" id="viewTr">
 <div class="colA">
 
 <section class="card c-book">
@@ -255,7 +274,66 @@ details.card>summary{margin:0}
 </div>
 </main>
 
-<div class="dock"><span class="dockbar"><i id="dockFill"></i></span><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" disabled>إيقاف</button></div></div>
+<main class="layout" id="viewOcr" hidden>
+<div class="colA">
+<section class="card c-book">
+  <h2>ملف PDF</h2>
+  <label for="ofile" class="drop"><b id="ofileName">اختر ملف PDF</b><span>كتاب ممسوح ضوئياً أو نصي</span></label>
+  <input type="file" id="ofile" accept=".pdf,application/pdf" hidden>
+  <div class="hint" id="ofileInfo"></div>
+  <label for="okey">مفتاح API (مشترك مع صفحة الترجمة)</label>
+  <input type="password" id="okey" placeholder="AIza..." autocomplete="off">
+  <label for="omodel">النموذج (فحص النماذج وترتيبها من صفحة الترجمة)</label>
+  <select id="omodel"></select>
+</section>
+<section class="card c-set">
+  <h2>إعدادات التفريغ</h2>
+  <div class="row">
+    <div><label for="ofrom">من صفحة</label><input type="number" id="ofrom" value="1" min="1"></div>
+    <div><label for="oto">إلى صفحة (0 = الأخيرة)</label><input type="number" id="oto" value="0" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label for="oper">صفحات في كل طلب</label><input type="number" id="oper" value="3" min="1" max="10"></div>
+    <div><label for="oscale">دقة الصورة</label><select id="oscale"><option value="1.5">سريعة</option><option value="2" selected>متوازنة</option><option value="2.6">عالية (للخط الصغير)</option></select></div>
+  </div>
+  <label for="odelay">الانتظار بين الطلبات (ثانية)</label>
+  <input type="number" id="odelay" value="4" min="0" max="60">
+  <label for="obad">عبارات تُحذف من النص (سطر لكل عبارة: اسم موقع أو ختم مكتبة…)</label>
+  <textarea id="obad" autocomplete="off" placeholder="مثال: مكتبة نور&#10;www.example.com"></textarea>
+  <div class="hint">تُحذف الروابط وأرقام الصفحات والترويسات تلقائياً، وتُضاف هذه العبارات إلى ما يحذفه النموذج وما يحذفه التنظيف بعد الاستخراج.</div>
+  <label><input type="checkbox" id="onotes" checked> اجمع حواشي المؤلف أو المترجم في نهاية الكتاب (مرقّمة ومرتبطة)</label>
+  <label><input type="checkbox" id="ortl" checked> اتجاه الملف من اليمين إلى اليسار</label>
+</section>
+<details class="card c-notes" open><summary>معاينة النص (يمكنك تعديله قبل التنزيل)</summary>
+  <textarea id="oprev" dir="rtl" style="margin-top:12px" placeholder="سيظهر هنا النص المستخرج."></textarea>
+  <div class="hint">الحواشي تظهر بين {{ }} في مكان رقمها، وتُجمع عند التنزيل. التعديل اليدوي يُحفظ في التنزيل فقط، ويضيع إن تابعت التفريغ بعده.</div>
+</details>
+</div>
+<div class="colB">
+<section class="card hero c-prog">
+  <h2>التقدم</h2>
+  <div class="meta"><span id="opct">0%</span><span id="oeta"></span></div>
+  <div class="bar"><i id="ofill"></i></div>
+  <div class="hint" id="ostatus">في انتظار ملف…</div>
+  <label for="oname">اسم الملف الناتج (اتركه فارغاً لاستخدام اسم الكتاب)</label>
+  <input type="text" id="oname" autocomplete="off">
+  <div class="btns">
+    <button id="oepub" disabled>تنزيل EPUB</button>
+    <button id="odocx" class="sec" disabled>تنزيل DOCX</button>
+    <button id="otxt" class="sec" disabled>تنزيل TXT</button>
+    <button id="oreset" class="sec" type="button">مسح التقدم</button>
+  </div>
+</section>
+<section class="card c-log">
+  <h2>سجل العمليات</h2>
+  <div id="olog" role="log" aria-live="polite"></div>
+</section>
+</div>
+</main>
+
+<div class="dock" id="dockOcr" hidden><span class="dockbar"><i id="odockFill"></i></span><div class="dockin"><button id="ostart" disabled>ابدأ التفريغ</button><button id="ostop" disabled>إيقاف</button></div></div>
+
+<div class="dock" id="dockTr"><span class="dockbar"><i id="dockFill"></i></span><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" disabled>إيقاف</button></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -265,8 +343,9 @@ class Fatal extends Error {}
 class Stopped extends Error {}
 
 let LOGS = [];
-function logRow(r) {
-  const box = $('log'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+function logRow(r) { logRow1(r, $('log')); if ($('olog')) logRow1(r, $('olog')); }
+function logRow1(r, box) {
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const d = document.createElement('div');
   d.className = 'lr ' + (r.c || '');
   if (r.c === 'sep') d.textContent = r.m;
@@ -685,18 +764,18 @@ async function waitStop(ms) {
   }
 }
 
-async function callGemini(text, ctx) {
+async function callGemini(text, ctx, images, sysText) {
   const key = $('key').value.trim();
   let userText = '';
   if (ctx && ctx.src) {
     userText += `[Previous passage, for continuity only — do not translate]\nSource: ${ctx.src}\nTranslation: ${ctx.tr}\n\n[Text to translate]\n`;
   }
   userText += text;
-  const sys = sysOverride || systemPrompt();
+  const sys = sysText || sysOverride || systemPrompt();
   const think = $('think').value, safe = $('safe').checked;
   const makeBody = m => {
     const b = {
-      contents: [{ role: 'user', parts: [{ text: noSys(m) ? sys + '\n\n==========\n\n' + userText : userText }] }],
+      contents: [{ role: 'user', parts: [...(images || []).map(x => ({ inlineData: { mimeType: x.mime, data: x.data } })), { text: noSys(m) ? sys + '\n\n==========\n\n' + userText : userText }] }],
       generationConfig: { maxOutputTokens: parseInt($('maxout').value, 10) || 32768 }
     };
     // الحرارة تُرسَل لنماذج 2.5 وGemma فقط؛ نماذج 3.x وHydrogen تبقى على افتراضي جوجل (1.0) لأنه الموصى به لها
@@ -799,7 +878,7 @@ async function callGemini(text, ctx) {
 }
 
 let sysOverride = null, maxTries = Infinity;
-const callLLM = (t, c) => callGemini(t, c);
+const callLLM = (t, c, im, sy) => callGemini(t, c, im, sy);
 
 async function translateRobust(list, ctx) {
   if (stopFlag) throw new Stopped();
@@ -846,7 +925,7 @@ function renderModels(selected) {
   });
   const c = document.createElement('option'); c.value = '__custom'; c.textContent = 'آخر… (اكتب المعرّف يدوياً)'; sel.appendChild(c);
   sel.value = [...sel.options].some(o => o.value === selected) ? selected : sel.options[0].value;
-  syncModelBox();
+  syncModelBox(); if (window.ocrSyncModels) window.ocrSyncModels();
 }
 // ok = يعمل | busy = موجود لكن عليه ضغط/غير مؤكد | no = غير متاح فعلاً | badkey
 async function probe(id, key) {
@@ -1064,7 +1143,7 @@ $('reset').addEventListener('click', () => {
 
 /* ---------- التشغيل ---------- */
 $('start').addEventListener('click', async () => {
-  if (running) return;
+  if (running || window.ocrRunning) return;
   if (!$('key').value.trim()) { log('أدخل مفتاح API أولاً.', 'err'); return; }
   const max = parseInt($('chunk').value, 10) || 6000;
   if (!chunks.length || chunks.maxUsed !== max) {
@@ -1214,7 +1293,7 @@ function pXml(t, o = {}) {
   const base = { sz, b: o.head, color: o.gray ? '6B7280' : '', rtl: o.rtl };
   let runs = o.bm ? `<w:bookmarkStart w:id="${3000 + o.bm}" w:name="h${o.bm}"/><w:bookmarkEnd w:id="${3000 + o.bm}"/>` : '';
   if (o.notes) {
-    splitNotes(t).forEach(g => {
+    (o.split || splitNotes)(t).forEach(g => {
       if (g.n) runs += `<w:bookmarkStart w:id="${1000 + g.n}" w:name="ref${g.n}"/><w:bookmarkEnd w:id="${1000 + g.n}"/><w:hyperlink w:anchor="fn${g.n}" w:history="1">${rXml(num(g.n), { ...base, sup: true, b: true, color: '1F6B4A' })}</w:hyperlink>`;
       else runs += rXml(g.t, base);
     });
@@ -1473,5 +1552,6 @@ try {
   if (prev.length) { prev.forEach(logRow); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }); LOGS = prev; }
 } catch (e) { /* تجاهل */ }
 </script>
+<script src="ocr.js"></script>
 </body>
 </html>
