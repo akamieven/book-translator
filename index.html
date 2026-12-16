@@ -116,6 +116,7 @@ details.card>summary{margin:0}
 #olog:empty::before{content:"سيظهر هنا ما يجري أثناء التفريغ.";display:block;padding:10px 12px;color:var(--mut)}
 #oprev{min-height:260px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#oqcList{max-height:260px;overflow:auto}
 </style>
 </head>
 <body>
@@ -205,7 +206,6 @@ details.card>summary{margin:0}
       <select id="ndens"><option value="low" selected>قليلة (الغامض فقط)</option><option value="mid">متوسطة</option><option value="high">كثيرة</option></select>
       <label><input type="checkbox" id="keepHeads" checked> انقل عناوين الفصول من الكتاب الأصلي (يُطبَّق عند اختيار الكتاب)</label>
     <label><input type="checkbox" id="keepImgs" checked> انقل صور الكتاب الأصلي إلى أماكنها في ملف docx (يُطبَّق عند اختيار الكتاب)</label>
-      <label><input type="checkbox" id="toc" checked> أضف فهرساً مرتبطاً بالعناوين في ملف docx</label>
     </div>
   </details>
 
@@ -281,10 +281,17 @@ details.card>summary{margin:0}
   <label for="ofile" class="drop"><b id="ofileName">اختر ملف PDF</b><span>كتاب ممسوح ضوئياً أو نصي</span></label>
   <input type="file" id="ofile" accept=".pdf,application/pdf" hidden>
   <div class="hint" id="ofileInfo"></div>
-  <label for="okey">مفتاح API (مشترك مع صفحة الترجمة)</label>
+  <label for="okey">مفتاح API لهذه الصفحة</label>
   <input type="password" id="okey" placeholder="AIza..." autocomplete="off">
-  <label for="omodel">النموذج (فحص النماذج وترتيبها من صفحة الترجمة)</label>
+  <label for="omodel">النموذج</label>
   <select id="omodel"></select>
+  <div class="hint">قائمة النماذج المكتشفة تُؤخذ من صفحة الترجمة (للقراءة فقط)، والاختيار هنا مستقل.</div>
+  <label><input type="checkbox" id="oauto" checked> عند انتهاء الحصة اليومية لنموذج، انتقل فوراً إلى التالي</label>
+  <details>
+    <summary>ترتيب النماذج (الأفضل أولاً)</summary>
+    <textarea id="ochain" autocomplete="off" style="min-height:180px;direction:ltr;text-align:left"></textarea>
+    <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="ochainReset">استعادة الترتيب المقترح</button></div>
+  </details>
 </section>
 <section class="card c-set">
   <h2>إعدادات التفريغ</h2>
@@ -298,6 +305,11 @@ details.card>summary{margin:0}
   </div>
   <label for="odelay">الانتظار بين الطلبات (ثانية)</label>
   <input type="number" id="odelay" value="4" min="0" max="60">
+  <div class="row">
+    <div><label for="othink">مستوى التفكير</label><select id="othink"><option value="low" selected>منخفض</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج</option></select></div>
+    <div><label for="omaxout">أقصى مخرجات (توكن)</label><input type="number" id="omaxout" value="32768" min="2048" max="65536"></div>
+  </div>
+  <label><input type="checkbox" id="osafe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح</label>
   <label for="obad">عبارات تُحذف من النص (سطر لكل عبارة: اسم موقع أو ختم مكتبة…)</label>
   <textarea id="obad" autocomplete="off" placeholder="مثال: مكتبة نور&#10;www.example.com"></textarea>
   <div class="hint">تُحذف الروابط وأرقام الصفحات والترويسات تلقائياً، وتُضاف هذه العبارات إلى ما يحذفه النموذج وما يحذفه التنظيف بعد الاستخراج.</div>
@@ -318,14 +330,21 @@ details.card>summary{margin:0}
   <label for="oname">اسم الملف الناتج (اتركه فارغاً لاستخدام اسم الكتاب)</label>
   <input type="text" id="oname" autocomplete="off">
   <div class="btns">
-    <button id="oepub" disabled>تنزيل EPUB</button>
-    <button id="odocx" class="sec" disabled>تنزيل DOCX</button>
-    <button id="otxt" class="sec" disabled>تنزيل TXT</button>
+    <button id="odocx" disabled>تنزيل DOCX</button>
+    <button id="osaveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
+    <button id="oloadProg" class="sec" type="button">استئناف من ملف</button>
     <button id="oreset" class="sec" type="button">مسح التقدم</button>
+    <input type="file" id="oprogFile" accept=".json,application/json" hidden>
   </div>
+  <div class="hint" style="margin-top:10px">للخروج من المتصفح أو لكتاب كبير: احفظ «ملف الاستكمال»، وعند العودة اختر ملف PDF نفسه ثم «استئناف من ملف».</div>
 </section>
+<details class="card c-qc"><summary>فحص جودة الدفعات</summary>
+  <div class="btns" style="margin-top:12px"><button class="sec" id="oqc" type="button">فحص</button></div>
+  <div class="hint" id="oqcInfo" style="margin-top:6px"></div>
+  <div id="oqcList"></div>
+</details>
 <section class="card c-log">
-  <h2>سجل العمليات</h2>
+  <div class="loghead"><h2>سجل العمليات</h2><div class="logbtns"><button class="sec sm" id="ologCopy" type="button">نسخ</button><button class="sec sm" id="ologClear" type="button">مسح</button></div></div>
   <div id="olog" role="log" aria-live="polite"></div>
 </section>
 </div>
@@ -342,8 +361,9 @@ let paras = [], baseName = 'book', chunks = [], results = [], stopFlag = false, 
 class Fatal extends Error {}
 class Stopped extends Error {}
 
-let LOGS = [];
-function logRow(r) { logRow1(r, $('log')); if ($('olog')) logRow1(r, $('olog')); }
+let LOGS = [], OLOGS = [];
+window.curTab = 'tr';
+function logRow(r, o) { logRow1(r, $(o ? 'olog' : 'log')); }
 function logRow1(r, box) {
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const d = document.createElement('div');
@@ -359,8 +379,10 @@ function logRow1(r, box) {
 }
 function log(msg, cls) {
   const r = { t: new Date().toLocaleTimeString('en-GB'), m: msg, c: cls || (msg.startsWith('✓') ? 'ok' : '') };
-  LOGS.push(r); LOGS = LOGS.slice(-200); logRow(r);
-  try { localStorage.setItem('bt_log', JSON.stringify(LOGS)); } catch (e) { /* تجاهل */ }
+  const o = window.ocrRunning ? true : running ? false : window.curTab === 'ocr';   // سجل كل صفحة مستقل
+  if (o) { OLOGS.push(r); OLOGS = OLOGS.slice(-200); } else { LOGS.push(r); LOGS = LOGS.slice(-200); }
+  logRow(r, o);
+  try { localStorage.setItem(o ? 'bt_olog' : 'bt_log', JSON.stringify(o ? OLOGS : LOGS)); } catch (e) { /* تجاهل */ }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -404,11 +426,6 @@ async function addImage(zip, full, cache, cx, cy) {
       if (!p) { log('تعذّر نقل صورة بصيغة غير مدعومة: ' + full, 'warn'); return -1; }
       data = p.data; ext = 'png'; w = p.w; h = p.h;
     }
-    if (BLOB_BYTES + data.length > 120e6) {
-      if (BLOB_BYTES < 1e12) { log('حجم الصور كبير؛ توقّف نقل الصور عند هذا الحد.', 'warn'); BLOB_BYTES = 2e12; }
-      return -1;
-    }
-    BLOB_BYTES += data.length;
     BLOBS.push({ ext, data, w, h }); bi = cache[full] = BLOBS.length - 1;
   }
   if (bi < 0) return -1;
@@ -733,13 +750,16 @@ function nextPacificMidnight() {
   const next = new Date(la); next.setHours(24, 0, 0, 0);
   return Date.now() + (next - la);
 }
-function markExhausted(id) { EXH[id] = nextPacificMidnight(); saveExh(); renderModels($('modelSel').value); }
+function markExhausted(id) { EXH[id] = nextPacificMidnight(); saveExh(); renderModels($('modelSel').value); if (window.ocrSyncModels) window.ocrSyncModels(); }
 const chainList = () => $('chain').value.split('\n').map(x => x.trim()).filter(Boolean);
+// إعدادات الترجمة؛ صفحة التفريغ لها إعداداتها الخاصة وتمرّرها لـ callGemini
+const trCfg = () => ({ key: $('key').value.trim(), model: getModel(), think: $('think').value, maxout: parseInt($('maxout').value, 10) || 32768, temp: parseFloat($('temp').value), safe: $('safe').checked, auto: $('autoSwitch').checked, chain: chainList() });
 // النموذج المختار أولاً، ثم ما بعده في الترتيب (أو كل الترتيب إن لم يكن ضمنه)؛ يُتخطّى ما انتهت حصته اليوم
 const limitedModel = m => /^gemma/i.test(m);   // لا تدعم تعليمات النظام ولا إعداد التفكير
-function pickModel(sel) {
-  if (!$('autoSwitch').checked) return sel;
-  const ch = chainList(), i = ch.indexOf(sel);
+function pickModel(sel, C) {
+  C = C || trCfg();
+  if (!C.auto) return sel;
+  const ch = C.chain, i = ch.indexOf(sel);
   const all = [...new Set([sel, ...(i >= 0 ? ch.slice(i + 1) : ch), ...modelIds()])];
   const full = all.filter(m => m === sel || !limitedModel(m)), weak = all.filter(m => m !== sel && limitedModel(m));
   return [...full, ...weak].find(m => !exhausted(m)) || null;
@@ -764,22 +784,22 @@ async function waitStop(ms) {
   }
 }
 
-async function callGemini(text, ctx, images, sysText) {
-  const key = $('key').value.trim();
+async function callGemini(text, ctx, images, sysText, cfg) {
+  const C = cfg || trCfg(), key = C.key;
   let userText = '';
   if (ctx && ctx.src) {
     userText += `[Previous passage, for continuity only — do not translate]\nSource: ${ctx.src}\nTranslation: ${ctx.tr}\n\n[Text to translate]\n`;
   }
   userText += text;
   const sys = sysText || sysOverride || systemPrompt();
-  const think = $('think').value, safe = $('safe').checked;
+  const think = C.think, safe = C.safe;
   const makeBody = m => {
     const b = {
       contents: [{ role: 'user', parts: [...(images || []).map(x => ({ inlineData: { mimeType: x.mime, data: x.data } })), { text: noSys(m) ? sys + '\n\n==========\n\n' + userText : userText }] }],
-      generationConfig: { maxOutputTokens: parseInt($('maxout').value, 10) || 32768 }
+      generationConfig: { maxOutputTokens: C.maxout }
     };
     // الحرارة تُرسَل لنماذج 2.5 وGemma فقط؛ نماذج 3.x وHydrogen تبقى على افتراضي جوجل (1.0) لأنه الموصى به لها
-    const tv = parseFloat($('temp').value);
+    const tv = C.temp;
     if (/^(gemini-2\.|gemma)/i.test(m) && Number.isFinite(tv)) b.generationConfig.temperature = tv;
     // Gemma تتوقف مخرجاتها عند 8192 رمزاً؛ تجاوز ذلك يُرجع خطأ 400 في آخر ملاذ
     if (/^gemma/i.test(m)) b.generationConfig.maxOutputTokens = Math.min(b.generationConfig.maxOutputTokens, 8192);
@@ -797,13 +817,13 @@ async function callGemini(text, ctx, images, sysText) {
       .map(c => ({ category: c, threshold: 'BLOCK_NONE' }));
     return b;
   };
-  const chosen = getModel(), none = () => new Fatal('انتهت الحصة اليومية لكل النماذج في الترتيب. التقدم محفوظ؛ أكمل غداً (تتجدد الحصة منتصف الليل بتوقيت المحيط الهادئ) أو أضف نموذجاً آخر.');
-  let model = pickModel(chosen);
+  const chosen = C.model, none = () => new Fatal('انتهت الحصة اليومية لكل النماذج في الترتيب. التقدم محفوظ؛ أكمل غداً (تتجدد الحصة منتصف الليل بتوقيت المحيط الهادئ) أو أضف نموذجاً آخر.');
+  let model = pickModel(chosen, C);
   if (!model) throw none();
   let body = makeBody(model);
   const switchModel = why => {
     markExhausted(model);
-    const nx = pickModel(chosen);
+    const nx = pickModel(chosen, C);
     if (!nx) throw none();
     log(`${why} (${model}) — انتقلتُ فوراً إلى ${nx}.`, 'warn');
     model = nx; body = makeBody(model);
@@ -832,7 +852,7 @@ async function callGemini(text, ctx, images, sysText) {
       const msg = (data.error && data.error.message) || res.statusText;
       if (res.status === 429) {
         if (isDaily(msg, data)) {
-          if ($('autoSwitch').checked) { switchModel('انتهت حصته اليومية'); attempt = 0; continue; }
+          if (C.auto) { switchModel('انتهت حصته اليومية'); attempt = 0; continue; }
           if (maxTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر النموذج.');
           log('الحصة اليومية منتهية. سأعيد المحاولة كل 5 دقائق مع نفس النموذج (اضغط إيقاف للخروج، والتقدم محفوظ).', 'warn');
           await waitStop(300000);
@@ -860,7 +880,7 @@ async function callGemini(text, ctx, images, sysText) {
         continue;
       }
       if (res.status === 400 && /safety|block/i.test(msg)) return { status: 'blocked', reason: msg };
-      if (res.status === 404 && $('autoSwitch').checked) { switchModel('النموذج غير متاح لمفتاحك'); attempt = 0; continue; }
+      if (res.status === 404 && C.auto) { switchModel('النموذج غير متاح لمفتاحك'); attempt = 0; continue; }
       throw new Fatal(`خطأ ${res.status}: ${msg}`);
     }
 
@@ -1005,7 +1025,7 @@ $('scanReset').addEventListener('click', () => {
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
-const SAVED = ['autoSwitch', 'chain', 'keepImgs', 'notes', 'ndens', 'keepHeads', 'toc', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+const SAVED = ['autoSwitch', 'chain', 'keepImgs', 'notes', 'ndens', 'keepHeads', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
   'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
 function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
 function saveSettings() {
@@ -1266,11 +1286,75 @@ function renderNotes() {
 }
 $('notesCard').addEventListener('toggle', () => { if ($('notesCard').open) renderNotes(); });
 
+/* ---------- اكتشاف عناوين الفصول ---------- */
+const normAr = s => (s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+const NUMW = [['واحد', 'واحدة', 'الأول', 'الأولى'], ['اثنان', 'اثنين', 'اثنتان', 'اثنتين', 'الثاني', 'الثانية'], ['ثلاثة', 'ثلاث', 'الثالث', 'الثالثة'], ['أربعة', 'أربع', 'الرابع', 'الرابعة'], ['خمسة', 'خمس', 'الخامس', 'الخامسة'], ['ستة', 'ست', 'السادس', 'السادسة'], ['سبعة', 'سبع', 'السابع', 'السابعة'], ['ثمانية', 'ثماني', 'الثامن', 'الثامنة'], ['تسعة', 'تسع', 'التاسع', 'التاسعة'], ['عشرة', 'عشر', 'العاشر', 'العاشرة'],
+  ['أحد عشر', 'إحدى عشرة', 'الحادي عشر', 'الحادية عشرة'], ['اثنا عشر', 'اثنتا عشرة', 'الثاني عشر', 'الثانية عشرة'], ['ثلاثة عشر', 'ثلاث عشرة', 'الثالث عشر', 'الثالثة عشرة'], ['أربعة عشر', 'أربع عشرة', 'الرابع عشر', 'الرابعة عشرة'], ['خمسة عشر', 'خمس عشرة', 'الخامس عشر', 'الخامسة عشرة'], ['ستة عشر', 'ست عشرة', 'السادس عشر', 'السادسة عشرة'], ['سبعة عشر', 'سبع عشرة', 'السابع عشر', 'السابعة عشرة'], ['ثمانية عشر', 'ثماني عشرة', 'الثامن عشر', 'الثامنة عشرة'], ['تسعة عشر', 'تسع عشرة', 'التاسع عشر', 'التاسعة عشرة'], ['عشرون', 'عشرين', 'العشرون', 'العشرين']];
+const NUMMAP = {}; NUMW.forEach((ws, i) => ws.forEach(w => { NUMMAP[normAr(w)] = i + 1; }));
+const ROMAN_RE = /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+const romanVal = s => { const v = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 }; let t = 0; for (let i = 0; i < s.length; i++) { const a = v[s[i]], b = v[s[i + 1]] || 0; t += a < b ? -a : a; } return t; };
+function chapNum(tok) {
+  const t = normAr(tok).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (/^\d{1,3}$/.test(t)) return { n: +t, k: 'd' };
+  if (ROMAN_RE.test(t) && t === t.toUpperCase()) return { n: romanVal(t), k: 'r' };
+  if (NUMMAP[t] !== undefined) return { n: NUMMAP[t], k: 'w' };
+  return null;
+}
+const CH_KEYS = ['فصل', 'باب', 'جزء', 'قسم', 'كتاب', 'chapter', 'part', 'book', 'section'];
+const TERM_END = /[.!?…»"”’)\]:؟؛*]$/;
+// سطر مثل: «الفصل الأول» أو «فصل 2: العنوان» أو «Chapter 3» → يعيد true
+function chapKeyLine(plain) {
+  if (plain.length > 70 || TERM_END.test(plain) && /\s/.test(plain.replace(/^\S+\s+\S+/, '')) ) return false;
+  const m = plain.match(/^(\S+)\s+(.+)$/);
+  if (!m) return false;
+  let kw = normAr(m[1]).toLowerCase(); if (kw.startsWith('ال')) kw = kw.slice(2);
+  if (!CH_KEYS.includes(kw)) return false;
+  const rest = m[2], head = rest.split(/\s*[:：\-–—.،]\s*/)[0], toks = rest.split(/\s+/);
+  for (let k = Math.min(3, toks.length); k >= 1; k--) {
+    if (!chapNum(toks.slice(0, k).join(' ')) && !(k === 1 && chapNum(head))) continue;
+    const after = toks.slice(k);
+    return after.length === 0 || /^[:：\-–—.،]/.test(rest.slice(toks.slice(0, k).join(' ').length).trim()) || (after.length <= 6 && !/[.!?؟…]$/.test(plain));
+  }
+  return false;
+}
+// يضيف «# » لأسطر العناوين المكتشفة. الأرقام المنفردة لا تُقبل إلا إن كوّنت تسلسلاً متتالياً (1،2،3… أو I،II،III…)
+function detectChapters(list) {
+  const out = list.slice(), cand = [];
+  const plainOf = p => p.replace(NOTE_RE, '').trim();
+  let n = 0;
+  out.forEach((p, i) => {
+    if (/^#/.test(p) || IMG_LOOSE.test(p)) return;
+    const pl = plainOf(p);
+    if (chapKeyLine(pl)) { out[i] = '# ' + pl; n++; return; }
+    if (pl.length > 25) return;
+    const core = pl.replace(/^[\s\-–—.*•\[\]()«»"'“”:#]+|[\s\-–—.*•\[\]()«»"'“”:.]+$/g, '');
+    const c = core && chapNum(core);
+    if (!c) return;
+    const prev = out.slice(0, i).reverse().find(x => !IMG_LOOSE.test(x)), next = out.slice(i + 1).find(x => !IMG_LOOSE.test(x));
+    if (!next || plainOf(next).length < 40) return;
+    if (prev && !/^#/.test(prev) && !TERM_END.test(plainOf(prev))) return;
+    cand.push({ i, n: c.n, k: c.k, core });
+  });
+  const best = { ok: [] };
+  ['d', 'r', 'w'].forEach(k => {
+    const ok = []; let exp = null;
+    cand.filter(c => c.k === k).forEach(c => {
+      if (exp === null) { if (c.n <= 1) { ok.push(c); exp = c.n + 1; } }
+      else if (c.n === exp || c.n === exp + 1) { ok.push(c); exp = c.n + 1; }
+    });
+    if (ok.length >= 3 && ok.length > best.ok.length) best.ok = ok;
+  });
+  best.ok.forEach(c => { out[c.i] = '# ' + c.core; n++; });
+  out.count = n;
+  return out;
+}
+
 $('dlDocx').addEventListener('click', async () => {
   const rtl = $('rtl').checked; NOTES = []; SEEN = new Set(); const heads = [];
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
   EXP_IMGS = new Map(); imgSeq = 0;
-  let body = fullParagraphsImg().map(p => {
+  const list = detectChapters(fullParagraphsImg());
+  let body = list.map(p => {
     const im = p.match(IMG_LOOSE);
     if (im) return imgXml(+im[1], rtl);
     const plain = p.replace(NOTE_RE, '').trim();
@@ -1280,17 +1364,18 @@ $('dlDocx').addEventListener('click', async () => {
     return pXml(p, { rtl, notes: true });
   }).join('');
   if (NOTES.length) body += notesXml(rtl, add('الشروحات', 1));
-  if ($('toc').checked && heads.length >= 2) body = tocXml(rtl, heads) + body;
+  log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   await saveDocx(body, rtl, outName() + '.docx');
 });
 const HEAD = /^(الفصل|الباب|الجزء|القسم|الكتاب|المقدمة|الخاتمة|تمهيد|تصدير|الملحق|إهداء)(\s|$|[:.\-–—،])/;
 function rXml(t, o = {}) {
   const sz = o.sz || 28;
-  return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.sup ? '<w:vertAlign w:val="superscript"/>' : ''}${o.rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+  return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b && !o.nofmt ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.nofmt ? '' : `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`}${o.sup ? '<w:vertAlign w:val="superscript"/>' : ''}${o.rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
 }
 function pXml(t, o = {}) {
-  const sz = o.head ? ({ 1: 36, 2: 32, 3: 30 }[o.lv] || 36) : o.gray ? 22 : 28;
-  const base = { sz, b: o.head, color: o.gray ? '6B7280' : '', rtl: o.rtl };
+  const sz = o.gray ? 22 : 28;
+  // العنوان: نمط Word الحقيقي (Heading1/2/3) يتحكم في الخط والحجم والمحاذاة، فلا تنسيق مباشر على النص
+  const base = o.head ? { rtl: o.rtl, nofmt: true } : { sz, color: o.gray ? '6B7280' : '', rtl: o.rtl };
   let runs = o.bm ? `<w:bookmarkStart w:id="${3000 + o.bm}" w:name="h${o.bm}"/><w:bookmarkEnd w:id="${3000 + o.bm}"/>` : '';
   if (o.notes) {
     (o.split || splitNotes)(t).forEach(g => {
@@ -1298,15 +1383,8 @@ function pXml(t, o = {}) {
       else runs += rXml(g.t, base);
     });
   } else runs += rXml(t, base);
-  const center = o.head && (o.lv || 1) === 1;
-  return `<w:p><w:pPr>${o.head ? '<w:keepNext/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.rtl ? '<w:bidi/>' : ''}<w:spacing w:before="${o.head ? 200 : 0}" w:after="${o.head ? 200 : 160}" w:line="360" w:lineRule="auto"/>${center ? '<w:jc w:val="center"/>' : ''}${o.head && !o.noOutline ? `<w:outlineLvl w:val="${(o.lv || 1) - 1}"/>` : ''}</w:pPr>${runs}</w:p>`;
-}
-function tocXml(rtl, heads) {
-  let x = pXml('الفهرس', { rtl, head: true, lv: 1, noOutline: true });
-  heads.forEach(h => {
-    x += `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="100" w:line="320" w:lineRule="auto"/><w:ind w:left="${(h.lv - 1) * 400}"/></w:pPr><w:hyperlink w:anchor="h${h.n}" w:history="1">${rXml(h.text, { rtl, sz: 26, color: '1F6B4A' })}</w:hyperlink></w:p>`;
-  });
-  return x;
+  const lv = Math.min(3, Math.max(1, o.lv || 1));
+  return `<w:p><w:pPr>${o.head ? `<w:pStyle w:val="Heading${lv}"/>` : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.rtl ? '<w:bidi/>' : ''}${o.head ? '' : '<w:spacing w:before="0" w:after="160" w:line="360" w:lineRule="auto"/>'}</w:pPr>${runs}</w:p>`;
 }
 function notesXml(rtl, bmN) {
   if (!NOTES.length) return '';
@@ -1327,17 +1405,17 @@ function imgXml(n, rtl) {
   const id = ++imgSeq;
   return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:before="120" w:after="200"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${im.cx}" cy="${im.cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${im.cx}" cy="${im.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 }
+const STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style></w:styles>';
 async function saveDocx(body, rtl, name) {
   const zip = new JSZip(), used = [...EXP_IMGS.entries()];
   const CT = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
   const exts = [...new Set(used.map(([bi]) => BLOBS[bi].ext))];
-  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + exts.map(e => `<Default Extension="${e}" ContentType="${CT[e]}"/>`).join('') + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + exts.map(e => `<Default Extension="${e}" ContentType="${CT[e]}"/>`).join('') + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
   zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-  if (used.length) {
-    zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      used.map(([bi, rid]) => `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${bi}.${BLOBS[bi].ext}"/>`).join('') + '</Relationships>');
-    used.forEach(([bi]) => zip.file(`word/media/image${bi}.${BLOBS[bi].ext}`, BLOBS[bi].data));
-  }
+  zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    used.map(([bi, rid]) => `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${bi}.${BLOBS[bi].ext}"/>`).join('') + '</Relationships>');
+  zip.file('word/styles.xml', STYLES_XML);
+  used.forEach(([bi]) => zip.file(`word/media/image${bi}.${BLOBS[bi].ext}`, BLOBS[bi].data));
   zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
   save(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
 }
@@ -1549,7 +1627,17 @@ $('logCopy').addEventListener('click', async () => {
 });
 try {
   const prev = JSON.parse(localStorage.getItem('bt_log') || '[]');
-  if (prev.length) { prev.forEach(logRow); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }); LOGS = prev; }
+  if (prev.length) { prev.forEach(r => logRow(r, false)); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }, false); LOGS = prev; }
+} catch (e) { /* تجاهل */ }
+$('ologClear').addEventListener('click', () => { OLOGS = []; $('olog').innerHTML = ''; try { localStorage.removeItem('bt_olog'); } catch (e) {} });
+$('ologCopy').addEventListener('click', async () => {
+  const txt = OLOGS.filter(r => r.t).map(r => `${r.t}  ${r.m}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('ologCopy').textContent = 'تم النسخ'; } catch (e) { $('ologCopy').textContent = 'تعذّر النسخ'; }
+  setTimeout(() => { $('ologCopy').textContent = 'نسخ'; }, 1800);
+});
+try {
+  const prev = JSON.parse(localStorage.getItem('bt_olog') || '[]');
+  if (prev.length) { prev.forEach(r => logRow(r, true)); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }, true); OLOGS = prev; }
 } catch (e) { /* تجاهل */ }
 </script>
 <script src="ocr.js"></script>
