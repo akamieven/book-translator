@@ -33,7 +33,7 @@ function renderOcrModels() {
   if ([...o.options].some(x => x.value === cur)) o.value = cur;
 }
 window.ocrSyncModels = renderOcrModels;
-const OSET = ['omodel', 'oauto', 'ochain', 'othink', 'omaxout', 'osafe', 'oscale', 'odelay', 'obad', 'onotes', 'ortl'];
+const OSET = ['omodel', 'oauto', 'ochain', 'othink', 'omaxout', 'osafe', 'oscale', 'odelay', 'obad', 'ohint', 'onotes', 'ortl'];
 function osave() {
   try { const o = {}; OSET.forEach(id => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem('bt_ocr_set', JSON.stringify(o)); } catch (e) {}
 }
@@ -101,10 +101,10 @@ Rules:
 1. Transcribe in the original language and spelling. NEVER translate, summarize, correct, modernize or add anything. Keep diacritics (tashkeel), punctuation and quotation marks exactly as printed.
 2. DELETE all non-content: page numbers, running headers and footers, watermarks, website addresses, URLs, social-media handles, scanner/library/publisher stamps, "scanned by" credits, decorative separators and OCR junk. A blank or purely decorative page produces no output.${bad.length ? '\n   Also delete these phrases wherever they appear: ' + bad.map(b => '«' + b + '»').join(' ، ') : ''}
 3. Rebuild paragraphs: join lines that merely wrap, remove line-end hyphenation, and merge a paragraph that continues from one page to the next. Separate paragraphs with ONE blank line. Never merge distinct paragraphs, verses or list items.
-4. Headings: a chapter/part/book title becomes a line starting with "# ", a section title "## ", a sub-section "### ". A chapter number or numeral printed alone as a title (e.g. 3, III, ONE, واحد) is a chapter title too and gets "# ". Only real printed headings; never invent any.
+4. Headings: a chapter/part/book title becomes a line starting with "# ", a section title "## ", a sub-section "### ". A numeral printed alone (e.g. 3, III, ONE, واحد) is a CHAPTER NUMBER (heading) when it is visibly emphasized: larger or bolder than the body text, standing alone with a large blank gap after it, at the start of a chapter. This holds even if it sits at the top of the page and uses dashes like "- ٣ -". A PAGE NUMBER is small and unobtrusive, at the extreme bottom (or a top corner) of a page, in any form (7, ٧, -٧-, (٧), [7]): always delete it and never make it a heading. Decide by size, emphasis and spacing, never by the dashes alone. Write a chapter number without decoration (a printed "- ٣ -" becomes "# ٣"). If the chapter also prints a title, output ONE heading line: the number, a dot, then the title (for example "# ٣. Title"). Only real printed headings; never invent any.
 5. Footnotes and explanations printed at the bottom of a page (the author's or translator's own): remove them from the bottom and insert each one, VERBATIM and complete, at the exact place of its reference mark (superscript number or symbol) in the text, written as {{note text}} in place of the mark. Keep each note on one line without adding, editing or shortening a word. If a note continues on the next page, merge it. If you cannot find its reference mark, put it at the end of the paragraph it belongs to. Double curly braces are used for nothing else. Do not number notes.
 6. If a [Tail of the previous batch] is given and the first paragraph of the first page continues it, begin your output with the token <<CONT>> followed directly by the continuation; never repeat the tail itself.
-7. Output only the text: no commentary, no code fences, no page markers.`;
+7. Output only the text: no commentary, no code fences, no page markers.${($('ohint').value || '').trim() ? '\nNotes from the user about THIS book (they take priority over the guidance above): ' + $('ohint').value.trim() : ''}`;
 }
 
 /* ---------- الإرسال (يُقسَّم تلقائياً إن رُفض) ---------- */
@@ -125,15 +125,40 @@ async function ocrBatch(imgs, tail) {
 
 /* ---------- التنظيف والتجميع ---------- */
 const esRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* تنقية العناوين: أرقام الصفحات التي التبست بعناوين تُحذف، وأرقام الفصول لا تبقى إلا إن شكّلت تسلسلاً (1،2،3…) */
+function fixHeads(list) {
+  const plain = p => p.replace(/\{\{[\s\S]*?\}\}/g, '').trim();
+  const core = x => x.replace(/^[\s\-–—.*•\[\]()«»"'“”:#]+|[\s\-–—.*•\[\]()«»"'“”:.]+$/g, '');
+  const T = list.map(p => { const m = p.match(/^#{1,3}\s+([\s\S]+)$/); return m ? plain(m[1]) : null; });
+  const N = T.map(t => { if (t === null) return null; const c = core(t), v = c && c.length < 12 ? chapNum(c) : null; return v ? { n: v.n, k: v.k, c } : null; });
+  let best = [];
+  ['d', 'r', 'w'].forEach(k => {
+    const arr = N.map((v, i) => v && v.k === k ? i : -1).filter(i => i >= 0), len = arr.map(() => 1), prv = arr.map(() => -1);
+    arr.forEach((a, x) => { for (let y = 0; y < x; y++) { const d = N[a].n - N[arr[y]].n; if (d >= 1 && d <= 2 && len[y] + 1 > len[x]) { len[x] = len[y] + 1; prv[x] = y; } } });
+    let bx = -1; len.forEach((l, x) => { if (bx < 0 || l > len[bx]) bx = x; });
+    if (bx >= 0 && len[bx] > best.length) { best = []; for (let x = bx; x >= 0; x = prv[x]) best.unshift(arr[x]); }
+  });
+  const sg = (rawSig || '').split('-').map(Number), pages = sg.length === 3 ? sg[1] - sg[0] + 1 : 0;
+  const keep = new Set(best.length >= 3 && !(pages && best.length > pages / 4) ? best : []);
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    if (!N[i]) { out.push(list[i]); continue; }
+    if (!keep.has(i)) continue;
+    const nx = T[i + 1];
+    if (nx && !N[i + 1] && !chapKeyLine(nx)) { out.push('# ' + N[i].c + '. ' + nx); i++; } else out.push('# ' + N[i].c);
+  }
+  return out;
+}
 function fullText() {
   let t = raw.filter(x => x).join('\n\n').replace(/\s*<<CONT>>\s*/g, ' ');
   t = t.replace(/\{\{[\s\S]*?\}\}/g, m => m.replace(/\s*\n+\s*/g, ' '));
   const bad = $('obad').value.split('\n').map(s => s.trim()).filter(Boolean).map(b => new RegExp(esRe(b), 'gi'));
-  return t.split(/\n+/).map(l => {
+  const ps = t.split(/\n+/).map(l => {
     l = l.replace(/(?:https?:\/\/|www\.|t\.me\/)\S+/gi, '');
     bad.forEach(re => { l = l.replace(re, ''); });
     return l.replace(/[ \t]{2,}/g, ' ').trim();
-  }).filter(l => l && !/^[\s\-–—_.*•=~·|\[\]()]*[0-9٠-٩]*[\s\-–—_.*•=~·|\[\]()]*$/.test(l)).join('\n\n');
+  }).filter(l => l && !/^[\s\-–—_.*•=~·|\[\]()]*[0-9٠-٩]*[\s\-–—_.*•=~·|\[\]()]*$/.test(l));
+  return fixHeads(ps).join('\n\n');
 }
 function refresh() {
   const t = fullText(), dn = raw.filter(x => x !== null).length, tot = plan.length || raw.length || 1;
@@ -237,7 +262,7 @@ function segs(text) {
 }
 const noNote = s => s.replace(/\{\{[\s\S]*?\}\}/g, '').trim();
 const outBase = () => safeName($('oname').value) || pdfBase + '_text';
-const headOf = p => { const h = noNote(p).match(/^(#{1,3})\s+([\s\S]+)$/); return h ? { lv: h[1].length, t: h[2] } : (p.length < 80 && HEAD.test(p) ? { lv: 1, t: p } : null); };
+const headOf = p => { const h = noNote(p).match(/^(#{1,3})\s+([\s\S]+)$/); return h ? { lv: h[1].length, t: h[2] } : null; };
 
 /* ---------- DOCX ---------- */
 $('odocx').addEventListener('click', async () => {
