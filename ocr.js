@@ -60,14 +60,44 @@ const loadPdfjs = () => window.pdfjsLib ? Promise.resolve() : new Promise((ok, n
   s.onerror = () => no(new Error('تعذّر تحميل مكتبة PDF (تحقق من الاتصال أو الـVPN)'));
   document.head.appendChild(s);
 });
+/* ---------- كشف صفحة بداية الفصل من شكلها (رقم/عنوان متوسّط وحده فوق المتن) ---------- */
+function findOpener(px, w, h) {
+  const rows = [];
+  let cur = null, last = -9;
+  for (let y = 0; y < h; y++) {
+    let n = 0, l = w, r = -1;
+    for (let x = Math.floor(w * .04); x < w * .96; x++) if (px[(y * w + x) * 4] < 160) { n++; if (x < l) l = x; r = x; }
+    if (n < 2) continue;
+    if (!cur || y - last > h * .005) rows.push(cur = { t: y, b: y, l, r });
+    else { cur.b = y; cur.l = Math.min(cur.l, l); cur.r = Math.max(cur.r, r); }
+    last = y;
+  }
+  const L = rows.filter(g => g.b - g.t > h * .006);
+  if (L.length < 3) return null;
+  const a = L[0], next = L[1], gap = next.t - a.b;
+  const gaps = L.slice(2).map((g, i) => g.t - L[i + 1].b).sort((x, y) => x - y);
+  const usual = gaps[gaps.length >> 1];
+  const ok = a.t > h * .09 && a.b - a.t < h * .08 && (a.r - a.l) < w * .6 && Math.abs((a.l + a.r) / 2 - w / 2) < w * .08
+    && gap > Math.max(h * .035, usual * 2) && (next.r - next.l) > w * .5;
+  return ok ? a : null;
+}
 async function pageImg(i, scale) {
   const pg = await pdf.getPage(i), vp = pg.getViewport({ scale });
   const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
   const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: cx, viewport: vp }).promise;
   const data = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  let head = null;
+  const g = findOpener(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  if (g) {
+    const m = Math.ceil(c.height * .01), k = document.createElement('canvas');
+    k.width = g.r - g.l + 1 + 4 * m; k.height = g.b - g.t + 1 + 2 * m;
+    const kx = k.getContext('2d'); kx.fillStyle = '#fff'; kx.fillRect(0, 0, k.width, k.height);
+    kx.drawImage(c, g.l, g.t, g.r - g.l + 1, g.b - g.t + 1, 2 * m, m, g.r - g.l + 1, g.b - g.t + 1);
+    head = { mime: 'image/jpeg', data: k.toDataURL('image/jpeg', 0.95).split(',')[1], page: i };
+  }
   pg.cleanup(); c.width = c.height = 0;
-  return { mime: 'image/jpeg', data, page: i };
+  return { mime: 'image/jpeg', data, page: i, head };
 }
 const mkPlan = (a, b, per) => { const p = []; for (let x = a; x <= b; x += per) p.push([x, Math.min(x + per - 1, b)]); return p; };
 const range = () => { const n = pdf.numPages; return [Math.max(1, nz('ofrom')), Math.min(nz('oto') || n, n), Math.max(1, Math.min(10, nz('oper') || 3))]; };
@@ -123,6 +153,34 @@ async function ocrBatch(imgs, tail) {
   return `[⚠ تعذّر تفريغ الصفحة ${imgs[0].page}: ${r.reason}]`;
 }
 
+/* كل صفحة بداية فصل تبدأ طلباً مستقلاً، والكود هو من يكتب العنوان في أوله */
+async function ocrChapters(imgs, tail) {
+  const parts = [];
+  imgs.forEach(x => { if (!parts.length || x.head) parts.push([x]); else parts[parts.length - 1].push(x); });
+  const out = [];
+  for (const part of parts) {
+    const head = part[0].head;
+    let text = await ocrBatch(part, head ? '' : (out.length ? out[out.length - 1].slice(-400) : tail));
+    if (head) {
+      if (stopFlag) throw new Stopped();
+      const r = await callGemini('Transcribe the chapter number or title in this image.', null, [head], 'Reply with the printed characters only, on one line, no commentary.', ocfg());
+      let t = r.status === 'ok' ? r.text.replace(/[#*`\n]+/g, ' ').trim() : '';
+      t = t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      if (!t || t.length > 80) { t = ''; log(`الصفحة ${part[0].page}: بداية فصل لم يُقرأ عنوانها، راجعها.`, 'warn'); }
+      const num = s => /^[\s\-–—()\[\].]*[0-9٠-٩IVXLC]{1,6}[\s\-–—()\[\].]*$/.test(s);
+      const lines = text.replace(/<<CONT>>/g, '').trim().split('\n');
+      while (lines.length && (!lines[0].trim() || /^#{1,3}\s/.test(lines[0]) || num(lines[0]) || lines[0].trim() === t)) {
+        const h = lines.shift().replace(/^#+\s*/, '').trim();
+        if (h && !num(h) && h !== t && t && num(t)) t += '. ' + h.replace(/^[0-9٠-٩]+\s*[.\-–—:]\s*/, '');
+      }
+      text = '# \u2063' + (t || '؟') + '\n\n' + lines.join('\n');
+      log(`✓ فصل في الصفحة ${part[0].page}: ${t || '؟'}`);
+    }
+    out.push(text);
+  }
+  return out.join('\n\n');
+}
+
 /* ---------- التنظيف والتجميع ---------- */
 const esRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /* تنقية العناوين: أرقام الصفحات التي التبست بعناوين تُحذف، وأرقام الفصول لا تبقى إلا إن شكّلت تسلسلاً (1،2،3…) */
@@ -142,7 +200,7 @@ function fixHeads(list) {
   const keep = new Set(best.length >= 3 && !(pages && best.length > pages / 4) ? best : []);
   const out = [];
   for (let i = 0; i < list.length; i++) {
-    if (!N[i]) { out.push(list[i]); continue; }
+    if (!N[i] || list[i].includes('\u2063')) { out.push(list[i].replace('\u2063', '')); continue; }
     if (!keep.has(i)) continue;
     const nx = T[i + 1];
     if (nx && !N[i + 1] && !chapKeyLine(nx)) { out.push('# ' + N[i].c + '. ' + nx); i++; } else out.push('# ' + N[i].c);
@@ -192,7 +250,7 @@ $('ostart').addEventListener('click', async () => {
       first = false;
       const imgs = []; for (let p = plan[i][0]; p <= plan[i][1]; p++) imgs.push(await pageImg(p, scale));
       const tail = i > 0 && raw[i - 1] ? raw[i - 1].replace(/<<CONT>>/g, '').slice(-400) : '';
-      raw[i] = await ocrBatch(imgs, tail);
+      raw[i] = await ocrChapters(imgs, tail);
       saveRaw(); n0++; refresh();
       const left = raw.filter(x => x === null).length;
       $('oeta').textContent = left ? `المتبقي نحو ${Math.max(1, Math.ceil((Date.now() - t0) / n0 * left / 60000))} دقيقة` : '';
@@ -304,7 +362,7 @@ async function redoBatch(i) {
     const scale = parseFloat($('oscale').value) || 2, imgs = [];
     for (let p = plan[i][0]; p <= plan[i][1]; p++) imgs.push(await pageImg(p, scale));
     const tail = i > 0 && raw[i - 1] ? raw[i - 1].replace(/<<CONT>>/g, '').slice(-400) : '';
-    raw[i] = await ocrBatch(imgs, tail); saveRaw(); refresh(); log(`✓ أُعيدت الدفعة ${i + 1}.`); ostat('تمت إعادة الدفعة.');
+    raw[i] = await ocrChapters(imgs, tail); saveRaw(); refresh(); log(`✓ أُعيدت الدفعة ${i + 1}.`); ostat('تمت إعادة الدفعة.');
   } catch (e) {
     if (e instanceof Stopped) ostat('أُوقفت الإعادة.'); else { ostat('توقفت بسبب خطأ.'); log(e.message, 'err'); }
   } finally {
