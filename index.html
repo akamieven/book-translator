@@ -135,6 +135,16 @@ button:active:not(:disabled){transform:scale(.97)}
 button,input,select,textarea{font-family:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #oqcList{max-height:260px;overflow:auto}
+.queuebox{margin-top:12px;padding:12px;border:1px solid var(--ln);border-radius:12px;background:var(--sf2)}
+.queuehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.queuelist{display:grid;gap:8px;margin-top:10px}
+.qitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.qitem b{font-size:.92rem;overflow-wrap:anywhere}
+.qitem small{color:var(--mut);font-size:.8rem}
+.qitem button{grid-column:2;grid-row:1/3;min-height:36px;padding:5px 10px;font-size:.84rem}
+.queuebuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.queuebuttons button{flex:1;min-width:110px}
+.queueempty{color:var(--mut);font-size:.85rem;text-align:center;padding:8px}
 </style>
 </head>
 <body>
@@ -155,6 +165,16 @@ button,input,select,textarea{font-family:inherit}
   <label for="file" class="drop"><b id="fileName">اختر كتاباً</b><span>docx · epub · txt</span></label>
   <input type="file" id="file" accept=".docx,.epub,.txt,.md" hidden>
   <div class="hint" id="fileInfo"></div>
+  <div class="queuebox" id="trQueueBox">
+    <b>قائمة انتظار الترجمة</b>
+    <label class="drop" for="queueFiles" style="margin-top:10px"><b>اختر عدة كتب لإضافتها إلى القائمة</b><span>docx · epub · txt · md</span></label>
+    <input type="file" id="queueFiles" accept=".docx,.epub,.txt,.md" multiple hidden>
+    <label><input type="checkbox" id="queueAutoPrep" checked> لكل كتاب: استخرج مسرداً تلقائياً، واقرأ الكتاب وأنشئ دليل المترجم قبل الترجمة</label>
+    <div class="hint">تُعالَج الكتب بالتتابع، ويُنشأ ملف DOCX مستقل لكل كتاب. إعداد المسرد والدليل اختياري ويمكن إيقافه من المربع أعلاه.</div>
+    <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
+    <div class="hint" id="queueStatus">لم تُضف كتب بعد.</div>
+    <div class="queuelist" id="queueList"><div class="queueempty">ستظهر الكتب هنا.</div></div>
+  </div>
   <label for="key">مفتاح API من Google AI Studio</label>
   <div class="keyrow"><input type="password" id="key" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="eye">إظهار</button></div>
   <div class="hint">يبقى المفتاح في متصفحك فقط، ويُرسَل إلى خوادم Google مباشرة، ولا يُحفظ.</div>
@@ -306,6 +326,15 @@ button,input,select,textarea{font-family:inherit}
   <label for="ofile" class="drop"><b id="ofileName">اختر ملف PDF</b><span>كتاب ممسوح ضوئياً أو نصي</span></label>
   <input type="file" id="ofile" accept=".pdf,application/pdf" hidden>
   <div class="hint" id="ofileInfo"></div>
+  <div class="queuebox" id="ocrQueueBox">
+    <b>قائمة انتظار التفريغ</b>
+    <label class="drop" for="ocrQueueFiles" style="margin-top:10px"><b>اختر عدة ملفات PDF لإضافتها إلى القائمة</b><span>PDF فقط</span></label>
+    <input type="file" id="ocrQueueFiles" accept=".pdf,application/pdf" multiple hidden>
+    <div class="hint">تُفرَّغ ملفات PDF بالتتابع، ويُنشأ ملف DOCX مستقل لكل ملف.</div>
+    <div class="queuebuttons"><button type="button" class="sec" id="ocrQueueAdd">إضافة إلى القائمة</button><button type="button" id="ocrQueueStart">ابدأ قائمة التفريغ</button><button type="button" class="sec" id="ocrQueueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="ocrQueueClear">مسح القائمة</button></div>
+    <div class="hint" id="ocrQueueStatus">لم تُضف ملفات بعد.</div>
+    <div class="queuelist" id="ocrQueueList"><div class="queueempty">ستظهر الملفات هنا.</div></div>
+  </div>
   <label for="okey">مفتاح API لهذه الصفحة</label>
   <input type="password" id="okey" placeholder="AIza..." autocomplete="off">
   <label for="omodel">النموذج</label>
@@ -365,9 +394,9 @@ button,input,select,textarea{font-family:inherit}
   </div>
   <div class="hint" style="margin-top:10px">للخروج من المتصفح أو لكتاب كبير: احفظ «ملف الاستكمال»، وعند العودة اختر ملف PDF نفسه ثم «استئناف من ملف».</div>
 </section>
-<details class="card c-qc"><summary>فحص جودة الدفعات</summary>
+<details class="card c-qc" open><summary>فحص سلامة OCR والدفعات</summary>
   <div class="btns" style="margin-top:12px"><button class="sec" id="oqc" type="button">فحص</button></div>
-  <div class="hint" id="oqcInfo" style="margin-top:6px"></div>
+  <div class="hint" id="oqcInfo" style="margin-top:6px">سيُفحص كل مقطع تلقائياً بعد استخراجه. يمكنك إعادة المقطع المشبوه وحده دون إعادة تفريغ بقية الكتاب.</div>
   <div id="oqcList"></div>
 </details>
 <section class="card c-log">
@@ -614,9 +643,9 @@ function readText(str) {
   return str.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
 }
 
-$('file').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  if (!f) return;
+async function loadTranslationBook(f) {
+  if (!f) return false;
+  if (trQueueRunning && !queueAutoMode) { $('status').textContent = 'لا يمكن تبديل الكتاب أثناء تشغيل قائمة الانتظار.'; return false; }
   $('status').textContent = 'جارٍ قراءة الملف…';
   try {
     const ext = f.name.split('.').pop().toLowerCase();
@@ -634,11 +663,14 @@ $('file').addEventListener('change', async e => {
     $('dlDocx').disabled = true;
     setProgress(0, 1); $('eta').textContent = ''; tryRestore();
     log(`تمت قراءة «${f.name}».`);
+    return paras.length > 0;
   } catch (err) {
     log('تعذّرت قراءة الملف: ' + err.message, 'err');
     $('status').textContent = 'فشلت القراءة.';
+    return false;
   }
-});
+}
+$('file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; await loadTranslationBook(f); });
 
 /* ---------- التقسيم ---------- */
 function splitSentences(p) {
@@ -1173,8 +1205,8 @@ async function keepAwake(on) {
     else if (wl) { await wl.release(); wl = null; }
   } catch (e) { /* غير مدعوم */ }
 }
-document.addEventListener('visibilitychange', () => { if (running && document.visibilityState === 'visible') keepAwake(true); });
-window.addEventListener('beforeunload', e => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if ((running || window.bookQueueRunning) && document.visibilityState === 'visible') keepAwake(true); });
+window.addEventListener('beforeunload', e => { if (running || window.bookQueueRunning) { e.preventDefault(); e.returnValue = ''; } });
 $('eye').addEventListener('click', () => {
   const k = $('key'), show = k.type === 'password';
   k.type = show ? 'text' : 'password'; $('eye').textContent = show ? 'إخفاء' : 'إظهار';
@@ -1190,7 +1222,7 @@ $('reset').addEventListener('click', () => {
 
 /* ---------- التشغيل ---------- */
 $('start').addEventListener('click', async () => {
-  if (running || window.ocrRunning) return;
+  if (running || window.ocrRunning || (window.bookQueueRunning && !window.queueSyntheticStart)) return;
   if (!$('key').value.trim()) { log('أدخل مفتاح API أولاً.', 'err'); return; }
   const max = parseInt($('chunk').value, 10) || 6000;
   if (!chunks.length || chunks.maxUsed !== max) {
@@ -1230,7 +1262,7 @@ $('start').addEventListener('click', async () => {
     if (e instanceof Stopped) { $('status').textContent = 'أُوقفت. اضغط ابدأ للمتابعة من حيث توقفت.'; log('أُوقفت.', 'warn'); }
     else { $('status').textContent = 'توقفت بسبب خطأ.'; log(e.message, 'err'); }
   } finally {
-    running = false; curChunk = -1; keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
+    running = false; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
   }
 });
 
@@ -1376,7 +1408,7 @@ function detectChapters(list) {
   return out;
 }
 
-$('dlDocx').addEventListener('click', async () => {
+async function buildTranslationDocxBlob() {
   const rtl = $('rtl').checked; NOTES = []; SEEN = new Set(); const heads = [];
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
   EXP_IMGS = new Map(); imgSeq = 0;
@@ -1395,8 +1427,108 @@ $('dlDocx').addEventListener('click', async () => {
   body = brandXml() + body;
   if (NOTES.length) body += notesXml(rtl, add('الشروحات', 1));
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
-  await saveDocx(body, rtl, outName() + '.docx');
+  return await saveDocx(body, rtl, outName() + '.docx', true);
+}
+$('dlDocx').addEventListener('click', async () => { const blob = await buildTranslationDocxBlob(); save(blob, outName() + '.docx'); });
+/* ---------- قائمة انتظار الترجمة ---------- */
+const trQueue = [];
+let trQueueRunning = false, trQueueStop = false, trQueueId = 0, queueAutoMode = false;
+try { const saved = localStorage.getItem('bt_queue_auto_prep'); if (saved !== null) $('queueAutoPrep').checked = saved === '1'; } catch (e) {}
+$('queueAutoPrep').addEventListener('change', () => { try { localStorage.setItem('bt_queue_auto_prep', $('queueAutoPrep').checked ? '1' : '0'); } catch (e) {} });
+const qWait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function queueDownload(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function renderTrQueue() {
+  const box = $('queueList'); box.innerHTML = '';
+  if (!trQueue.length) { box.innerHTML = '<div class="queueempty">ستظهر الكتب هنا.</div>'; return; }
+  trQueue.forEach(item => {
+    const row = document.createElement('div'); row.className = 'qitem';
+    const name = document.createElement('b'); name.textContent = item.file.name;
+    const state = document.createElement('small'); state.textContent = item.status + (item.note ? ' · ' + item.note : '');
+    const action = document.createElement('button'); action.type = 'button'; action.className = item.url ? '' : 'sec';
+    action.textContent = item.url ? 'تنزيل DOCX' : (trQueueRunning ? 'قيد المعالجة' : 'بانتظار الدور'); action.disabled = !item.url;
+    action.addEventListener('click', () => item.url && queueDownload(item.url, item.outputName));
+    row.append(name, state, action); box.appendChild(row);
+  });
+}
+function addTrQueueFiles(files) {
+  const known = new Set(trQueue.map(x => x.file.name + ':' + x.file.size + ':' + x.file.lastModified));
+  [...files].forEach(file => {
+    if (!/\.(docx|epub|txt|md)$/i.test(file.name)) return;
+    const key = file.name + ':' + file.size + ':' + file.lastModified;
+    if (known.has(key)) return;
+    known.add(key); trQueue.push({ id: ++trQueueId, file, status: 'في الانتظار', note: '', url: '', outputName: '' });
+  });
+  renderTrQueue(); $('queueStatus').textContent = `${trQueue.length} كتاب في القائمة.`;
+}
+$('queueAdd').addEventListener('click', () => { const inp = $('queueFiles'); addTrQueueFiles(inp.files); inp.value = ''; $('queueAdd').textContent = 'إضافة إلى القائمة'; });
+$('queueFiles').addEventListener('change', e => { $('queueAdd').textContent = e.target.files.length ? `إضافة ${e.target.files.length} كتاب` : 'إضافة إلى القائمة'; });
+$('queueClear').addEventListener('click', () => {
+  if (trQueueRunning) return;
+  trQueue.forEach(x => { if (x.url) URL.revokeObjectURL(x.url); }); trQueue.length = 0; renderTrQueue(); $('queueStatus').textContent = 'مُسحت القائمة.';
 });
+async function waitForTranslation() {
+  while (running) await qWait(500);
+  return results.length > 0 && results.every(x => x !== null);
+}
+async function runQueuePrep(btnId, infoId) {
+  const btn = $(btnId); btn.click();
+  while (btn.disabled) await qWait(400);
+  return $(infoId).textContent;
+}
+$('queueStart').addEventListener('click', async () => {
+  if (trQueueRunning || running || window.ocrRunning || window.bookQueueRunning) return;
+  const pending = trQueue.filter(x => !x.url);
+  if (!pending.length) { $('queueStatus').textContent = 'لا توجد كتب تنتظر المعالجة.'; return; }
+  if (!$('key').value.trim()) { $('queueStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  trQueueRunning = true; window.bookQueueRunning = true; trQueueStop = false; queueAutoMode = true;
+  $('queueStart').disabled = true; $('queueStop').disabled = false; keepAwake(true);
+  let done = 0;
+  try {
+    for (const item of pending) {
+      if (trQueueStop) break;
+      item.status = 'جارٍ قراءة الكتاب'; item.note = ''; renderTrQueue();
+      const ok = await loadTranslationBook(item.file);
+      if (!ok) { item.status = 'فشل'; item.note = 'تعذّرت قراءة الملف'; renderTrQueue(); continue; }
+      if (trQueueStop) break;
+      if ($('queueAutoPrep').checked) {
+        item.status = 'استخراج المسرد'; renderTrQueue();
+        const gi = await runQueuePrep('autoGloss', 'glossInfo');
+        if (/تعذّر|رفض|أدخل|فشل/i.test(gi)) item.note = 'تعذّر المسرد: ' + gi.slice(0, 90);
+        if (trQueueStop) break;
+        item.status = 'قراءة الكتاب وإنشاء الدليل'; renderTrQueue();
+        const di = await runQueuePrep('mkGuide', 'guideInfo');
+        if (/تعذّر|رفض|أدخل|فشل|تجاوز/i.test(di)) item.note = (item.note ? item.note + ' · ' : '') + 'الدليل: ' + di.slice(0, 90);
+      }
+      if (trQueueStop) break;
+      item.status = 'جارٍ الترجمة'; renderTrQueue();
+      window.queueSyntheticStart = true; $('start').click(); window.queueSyntheticStart = false;
+      const complete = await waitForTranslation();
+      if (!complete) {
+        item.status = trQueueStop ? 'أُوقف' : 'ترجمة غير مكتملة';
+        item.note = $('status').textContent || item.note;
+        renderTrQueue();
+        if (trQueueStop) break;
+        continue;
+      }
+      item.status = 'إنشاء ملف DOCX'; renderTrQueue();
+      const blob = await buildTranslationDocxBlob();
+      item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
+      renderTrQueue(); $('queueStatus').textContent = `اكتمل ${done} من ${trQueue.length} كتاب في هذه الجولة.`;
+    }
+  } catch (err) {
+    $('queueStatus').textContent = 'توقفت القائمة بسبب خطأ: ' + (err.message || err);
+  } finally {
+    queueAutoMode = false; trQueueRunning = false; window.bookQueueRunning = false; keepAwake(false);
+    $('queueStart').disabled = false; $('queueStop').disabled = true; renderTrQueue();
+    if (trQueueStop) $('queueStatus').textContent = 'أُوقفت القائمة. يمكنك استئنافها لاحقاً.';
+    else $('queueStatus').textContent = `انتهت الجولة. ${trQueue.filter(x => x.url).length} ملفاً جاهزاً للتنزيل.`;
+  }
+});
+$('queueStop').addEventListener('click', () => {
+  trQueueStop = true; if (running) $('stop').click();
+  $('queueStop').disabled = true; $('queueStatus').textContent = 'جارٍ إيقاف الكتاب الجاري…';
+});
+
 const HEAD = /^(الفصل|الباب|الجزء|القسم|الكتاب|المقدمة|الخاتمة|تمهيد|تصدير|الملحق|إهداء)(\s|$|[:.\-–—،])/;
 const brandXml = () => '<w:p><w:pPr><w:keepNext/><w:spacing w:before="480" w:after="1800"/><w:jc w:val="center"/></w:pPr>' + rXml('AkamiEven', { sz: 96, b: true }) + '</w:p>';
 const isChapHead = t => { t = t.trim(); const f = t.split(/[\s.:\-–—،]/)[0]; return !!(chapKeyLine(t) || (f && chapNum(f))); };
@@ -1438,7 +1570,7 @@ function imgXml(n, rtl) {
   return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:before="120" w:after="200"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${im.cx}" cy="${im.cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${im.cx}" cy="${im.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 }
 const STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style></w:styles>';
-async function saveDocx(body, rtl, name) {
+async function saveDocx(body, rtl, name, returnBlob = false) {
   const zip = new JSZip(), used = [...EXP_IMGS.entries()];
   const CT = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
   const exts = [...new Set(used.map(([bi]) => BLOBS[bi].ext))];
@@ -1449,7 +1581,9 @@ async function saveDocx(body, rtl, name) {
   zip.file('word/styles.xml', STYLES_XML);
   used.forEach(([bi]) => zip.file(`word/media/image${bi}.${BLOBS[bi].ext}`, BLOBS[bi].data));
   zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
-  save(await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  if (returnBlob) return blob;
+  save(blob, name);
 }
 
 /* ---------- اسم الملف الناتج ---------- */
@@ -1565,7 +1699,7 @@ $('mkGuide').addEventListener('click', async () => {
   if (!paras.length) { info.textContent = 'اختر الكتاب أولاً.'; return; }
   if (!$('key').value.trim()) { info.textContent = 'أدخل مفتاح API أولاً.'; return; }
   if (running) { info.textContent = 'انتظر حتى تتوقف الترجمة الجارية.'; return; }
-  if ($('guide').value.trim() && !confirm('سيُستبدل الدليل الحالي بدليل جديد. متابعة؟')) return;
+  if ($('guide').value.trim() && !queueAutoMode && !confirm('سيُستبدل الدليل الحالي بدليل جديد. متابعة؟')) return;
   const lang = $('lang').value.trim() || 'العربية الفصحى', out = /عرب|arab/i.test(lang) ? 'Arabic' : 'English';
   const blocks = []; let cur = '';
   for (const p of paras) { if (cur.length + p.length > 250000 && cur) { blocks.push(cur); cur = ''; } cur += p + '\n\n'; }
@@ -1691,10 +1825,10 @@ try {
   ['tabTr', 'tabOcr'].forEach(id => $(id).addEventListener('click', () => setTimeout(brand, 0)));
   window.addEventListener('load', () => {
     brand();
-    if (window.OCR_VER !== 3) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
+    if (window.OCR_VER !== 5) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
   });
 })();
 </script>
-<script src="ocr.js?v=3"></script>
+<script src="ocr.js?v=5"></script>
 </body>
 </html>
