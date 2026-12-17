@@ -1222,7 +1222,11 @@ $('reset').addEventListener('click', () => {
 
 /* ---------- التشغيل ---------- */
 $('start').addEventListener('click', async () => {
-  if (running || window.ocrRunning || (window.bookQueueRunning && !window.queueSyntheticStart)) return;
+  if (window.bookQueueRunning && !window.queueSyntheticStart) {
+    $('status').textContent = 'قائمة الكتب تعمل تلقائياً؛ سينتقل التطبيق إلى الكتاب التالي دون الضغط على هذا الزر.';
+    return;
+  }
+  if (running || window.ocrRunning) return;
   if (!$('key').value.trim()) { log('أدخل مفتاح API أولاً.', 'err'); return; }
   const max = parseInt($('chunk').value, 10) || 6000;
   if (!chunks.length || chunks.maxUsed !== max) {
@@ -1467,8 +1471,23 @@ $('queueClear').addEventListener('click', () => {
   trQueue.forEach(x => { if (x.url) URL.revokeObjectURL(x.url); }); trQueue.length = 0; renderTrQueue(); $('queueStatus').textContent = 'مُسحت القائمة.';
 });
 async function waitForTranslation() {
+  // لا نعتبر الترجمة منتهية قبل التأكد من أن حدث البدء بدأ فعلاً.
+  let waited = 0;
+  while (!running && waited < 15000) { await qWait(150); waited += 150; }
+  if (!running) throw new Error('لم تبدأ ترجمة الكتاب تلقائياً. أُعيدت محاولة تشغيلها؛ تحقق من حالة الكتاب ومفتاح API.');
   while (running) await qWait(500);
   return results.length > 0 && results.every(x => x !== null);
+}
+async function startTranslationFromQueue() {
+  // انتظر تحرير زر الترجمة من التشغيل السابق، ثم أطلق الحدث مع تجاوز قفل القائمة مؤقتاً.
+  let waited = 0;
+  while ((running || $('start').disabled) && waited < 15000) { await qWait(150); waited += 150; }
+  if (running) throw new Error('لم ينتهِ تشغيل الكتاب السابق بعد.');
+  if (!paras.length) throw new Error('لم تُحمّل فقرات الكتاب الحالي.');
+  $('start').disabled = false;
+  window.queueSyntheticStart = true;
+  try { $('start').click(); } finally { window.queueSyntheticStart = false; }
+  return await waitForTranslation();
 }
 async function runQueuePrep(btnId, infoId) {
   const btn = $(btnId); btn.click();
@@ -1500,9 +1519,8 @@ $('queueStart').addEventListener('click', async () => {
         if (/تعذّر|رفض|أدخل|فشل|تجاوز/i.test(di)) item.note = (item.note ? item.note + ' · ' : '') + 'الدليل: ' + di.slice(0, 90);
       }
       if (trQueueStop) break;
-      item.status = 'جارٍ الترجمة'; renderTrQueue();
-      window.queueSyntheticStart = true; $('start').click(); window.queueSyntheticStart = false;
-      const complete = await waitForTranslation();
+      item.status = 'جارٍ الترجمة تلقائياً'; renderTrQueue();
+      const complete = await startTranslationFromQueue();
       if (!complete) {
         item.status = trQueueStop ? 'أُوقف' : 'ترجمة غير مكتملة';
         item.note = $('status').textContent || item.note;
@@ -1513,7 +1531,7 @@ $('queueStart').addEventListener('click', async () => {
       item.status = 'إنشاء ملف DOCX'; renderTrQueue();
       const blob = await buildTranslationDocxBlob();
       item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
-      renderTrQueue(); $('queueStatus').textContent = `اكتمل ${done} من ${trQueue.length} كتاب في هذه الجولة.`;
+      renderTrQueue(); $('queueStatus').textContent = `اكتمل ${done} من ${trQueue.length} كتاب في هذه الجولة. الانتقال تلقائياً إلى الكتاب التالي…`;
     }
   } catch (err) {
     $('queueStatus').textContent = 'توقفت القائمة بسبب خطأ: ' + (err.message || err);
