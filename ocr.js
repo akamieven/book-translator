@@ -1,3 +1,4 @@
+window.OCR_VER = 3;
 /* تفريغ PDF: صفحات → صور → Gemini → نص نظيف → DOCX
    صفحة مستقلة بإعداداتها؛ تستعمل من index.html الدوال العامة فقط: $ log callGemini waitStop save esc pXml notesXml saveDocx num HEAD detectChapters safeName modelIds exhausted DEFAULT_CHAIN */
 (() => {
@@ -322,20 +323,6 @@ function renderQc() {
   });
 }
 $('oqc').addEventListener('click', renderQc);
-
-/* ---------- القائمة الجانبية ---------- */
-const dr = $('drawer'), sc = $('scrim');
-const openD = o => { dr.classList.toggle('open', o); sc.hidden = !o; $('menuBtn').setAttribute('aria-expanded', o); };
-$('menuBtn').addEventListener('click', () => openD(!dr.classList.contains('open')));
-sc.addEventListener('click', () => openD(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') openD(false); });
-dr.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.tab) tab(b.dataset.tab);
-  if (b.dataset.go) { const el = document.querySelector((window.curTab === 'ocr' ? '#viewOcr' : '#viewTr') + ' .' + b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  if (b.id === 'goTop') window.scrollTo({ top: 0, behavior: 'smooth' });
-  openD(false);
-});
 
 try { if (localStorage.getItem('bt_tab') === 'ocr') tab('ocr'); } catch (e) {}
 })();

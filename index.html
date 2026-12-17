@@ -1671,7 +1671,30 @@ try {
   const prev = JSON.parse(localStorage.getItem('bt_olog') || '[]');
   if (prev.length) { prev.forEach(r => logRow(r, true)); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }, true); OLOGS = prev; }
 } catch (e) { /* تجاهل */ }
+/* القائمة الجانبية والهوية: هنا لا في ocr.js ليعمل الزر دائماً */
+(() => {
+  const dr = $('drawer'), sc = $('scrim'), H = document.querySelector('.top h1'), P = document.querySelector('.top p');
+  const ocrOn = () => !$('viewOcr').hidden;
+  const sync = () => dr.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', (b.dataset.tab === 'ocr') === ocrOn()));
+  const brand = () => { H.textContent = 'مترجم كتب'; P.textContent = 'AkamiEven'; };
+  const openD = o => { if (o) sync(); dr.classList.toggle('open', o); sc.hidden = !o; $('menuBtn').setAttribute('aria-expanded', o); };
+  $('menuBtn').addEventListener('click', () => openD(!dr.classList.contains('open')));
+  sc.addEventListener('click', () => openD(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') openD(false); });
+  dr.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) $(b.dataset.tab === 'ocr' ? 'tabOcr' : 'tabTr').click();
+    if (b.dataset.go) { const el = document.querySelector((ocrOn() ? '#viewOcr' : '#viewTr') + ' .' + b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (b.id === 'goTop') window.scrollTo({ top: 0, behavior: 'smooth' });
+    openD(false);
+  });
+  ['tabTr', 'tabOcr'].forEach(id => $(id).addEventListener('click', () => setTimeout(brand, 0)));
+  window.addEventListener('load', () => {
+    brand();
+    if (window.OCR_VER !== 3) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
+  });
+})();
 </script>
-<script src="ocr.js"></script>
+<script src="ocr.js?v=3"></script>
 </body>
 </html>
