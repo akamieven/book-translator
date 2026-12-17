@@ -12,8 +12,7 @@ function tab(v) {
   $('viewTr').hidden = $('dockTr').hidden = o;
   $('viewOcr').hidden = $('dockOcr').hidden = !o;
   $('tabTr').classList.toggle('on', !o); $('tabOcr').classList.toggle('on', o);
-  document.querySelector('.top h1').textContent = o ? 'تفريغ PDF' : 'مترجم الكتب';
-  document.querySelector('.top p').textContent = o ? 'استخراج النص من كتب PDF وتنظيفه عبر Gemini API' : 'ترجمة أدبية فصيحة عبر Gemini API';
+  document.querySelectorAll('#drawer [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
   try { localStorage.setItem('bt_tab', v); } catch (e) {}
   window.curTab = v;
   if (o) window.ocrSyncModels();
@@ -268,11 +267,14 @@ const headOf = p => { const h = noNote(p).match(/^(#{1,3})\s+([\s\S]+)$/); retur
 $('odocx').addEventListener('click', async () => {
   const rtl = $('ortl').checked, heads = []; NOTES = []; EXP_IMGS = new Map(); imgSeq = 0;
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
-  let body = detectChapters(paragraphs()).map(p => {
+  const L = detectChapters(paragraphs());
+  let started = !L.some(p => { const h = headOf(p); return h && h.lv === 1 && isChapHead(h.t); });
+  let body = L.map(p => {
     const h = headOf(p);
-    if (h) return pXml(h.t, { rtl, head: true, lv: h.lv, pb: h.lv === 1, bm: add(h.t, h.lv) });
+    if (h) { if (h.lv === 1 && !started && isChapHead(h.t)) started = true; return pXml(h.t, { rtl, head: true, lv: h.lv, pb: h.lv === 1 && started, bm: add(h.t, h.lv) }); }
     return pXml(p, { rtl, notes: true, split: segs });
   }).join('');
+  body = brandXml() + body;
   if (NOTES.length) body += notesXml(rtl, add('الشروحات', 1));
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   await saveDocx(body, rtl, outBase() + '.docx');
@@ -320,6 +322,20 @@ function renderQc() {
   });
 }
 $('oqc').addEventListener('click', renderQc);
+
+/* ---------- القائمة الجانبية ---------- */
+const dr = $('drawer'), sc = $('scrim');
+const openD = o => { dr.classList.toggle('open', o); sc.hidden = !o; $('menuBtn').setAttribute('aria-expanded', o); };
+$('menuBtn').addEventListener('click', () => openD(!dr.classList.contains('open')));
+sc.addEventListener('click', () => openD(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openD(false); });
+dr.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) tab(b.dataset.tab);
+  if (b.dataset.go) { const el = document.querySelector((window.curTab === 'ocr' ? '#viewOcr' : '#viewTr') + ' .' + b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (b.id === 'goTop') window.scrollTo({ top: 0, behavior: 'smooth' });
+  openD(false);
+});
 
 try { if (localStorage.getItem('bt_tab') === 'ocr') tab('ocr'); } catch (e) {}
 })();
