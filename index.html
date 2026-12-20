@@ -652,7 +652,12 @@ async function readDocx(buf) {
   for (const p of doc.getElementsByTagName('w:p')) {
     let t = '';
     for (const n of p.getElementsByTagName('*')) {
-      if (n.nodeName === 'w:t') t += n.textContent;
+      if (n.nodeName === 'w:t') {
+        const va = n.parentNode && n.parentNode.getElementsByTagName ? n.parentNode.getElementsByTagName('w:vertAlign')[0] : null;
+        const tx = n.textContent;
+        if (va && va.getAttribute('w:val') === 'superscript' && /^\s*[\d٠-٩]+\s*$/.test(tx)) t += '\uE000' + tx.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) + '\uE001';
+        else t += tx;
+      }
       else if (n.nodeName === 'w:tab') t += '\t';
       else if (n.nodeName === 'w:br') t += '\n';
     }
@@ -685,7 +690,30 @@ async function readDocx(buf) {
       if (ix >= 0) paraImgs.push({ after: out.length, id: ix });
     }
   }
-  return out;
+  return restoreDocxNotes(out);
+}
+/* إذا كان الملف ناتجاً من هذه الأداة: يُعاد قسم «الشروحات» إلى علامات {{..}} في مواضعها بدل بقائه فقرات عادية */
+function restoreDocxNotes(out) {
+  const REF = /\uE000(\d+)\uE001/g;
+  const bi = out.slice(0, 12).indexOf('AkamiEven');
+  if (bi >= 0) { out.splice(bi, 1); paraImgs.forEach(x => { if (x.after > bi) x.after--; }); }   // سطر الغلاف تضيفه الأداة عند التصدير
+  let k = -1;
+  for (let i = out.length - 1; i >= 0; i--) if (/^(#{1,3}\s+)?الشروحات$/.test(out[i])) { k = i; break; }
+  const NM = {}; let cnt = 0;
+  if (k >= 0) {
+    for (let j = k + 1; j < out.length; j++) {
+      const m = out[j].match(/^([\d٠-٩]+)\s*[.\-–:)]\s*([\s\S]*?)\s*↩?\s*$/);
+      if (!m) break;
+      NM[String(+m[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))] = m[2].replace(/[|{}]/g, ' ').replace(/\s+/g, ' ').trim(); cnt++;
+    }
+    if (cnt) { out.splice(k, 1 + cnt); paraImgs.forEach(x => { if (x.after > out.length) x.after = out.length; }); }
+  }
+  return out.map(p => p.replace(REF, (m, n, off, str) => {
+    if (!cnt) return n;
+    const e = NM[n]; if (!e) return '';
+    const term = lastWord(str.slice(0, off).replace(REF, ''));
+    return '{{' + (term ? term + '|' : '') + e + '}}';
+  }));
 }
 
 function resolvePath(base, href) {
@@ -1554,23 +1582,27 @@ function detectChapters(list) {
   return out;
 }
 
-async function buildTranslationDocxBlob() {
+async function buildTranslationDocxBlob(small = false) {
   const rtl = $('rtl').checked; NOTES = []; SEEN = new Set(); const heads = [];
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
   EXP_IMGS = new Map(); imgSeq = 0;
   const list = detectChapters(fullParagraphsImg());
   const hasCh = list.some(p => { const m = p.replace(NOTE_RE, '').trim().match(/^(#{1,3})\s+([\s\S]+)$/); return m && m[1].length === 1 && isChapHead(m[2]); });
-  let started = !hasCh;
+  let started = !hasCh, brandPending = small;   // في ملف التدقيق: اسم صغير مرة واحدة قبل بداية القصة بدل الغلاف الكبير
   let body = list.map(p => {
     const im = p.match(IMG_LOOSE);
     if (im) return imgXml(+im[1], rtl);
     const plain = p.replace(NOTE_RE, '').trim();
     const hm = plain.match(/^(#{1,3})\s+([\s\S]+)$/);
-    if (hm) { const c1 = hm[1].length === 1; if (c1 && !started && isChapHead(hm[2])) started = true; return pXml(hm[2], { rtl, head: true, lv: hm[1].length, pb: c1 && started, bm: add(hm[2], hm[1].length) }); }
-    if (plain.length < 80 && HEAD.test(plain)) { const pbH = /^(الفصل|الباب|الجزء)/.test(plain); if (pbH) started = true; return pXml(plain, { rtl, head: true, lv: 1, pb: pbH, bm: add(plain, 1) }); }
-    return pXml(p, { rtl, notes: true });
+    let x, isStart = false;
+    if (hm) { const c1 = hm[1].length === 1; if (c1 && !started && isChapHead(hm[2])) started = true; isStart = c1 && isChapHead(hm[2]); x = pXml(hm[2], { rtl, head: true, lv: hm[1].length, pb: c1 && started, bm: add(hm[2], hm[1].length) }); }
+    else if (plain.length < 80 && HEAD.test(plain)) { const pbH = /^(الفصل|الباب|الجزء)/.test(plain); if (pbH) started = true; isStart = pbH; x = pXml(plain, { rtl, head: true, lv: 1, pb: pbH, bm: add(plain, 1) }); }
+    else { isStart = plain.length >= 80; x = pXml(p, { rtl, notes: true }); }
+    if (brandPending && isStart) { brandPending = false; x = smallBrandXml() + x; }
+    return x;
   }).join('');
-  body = brandXml() + body;
+  body = (small ? '' : brandXml()) + body;
+  if (small && brandPending) body = smallBrandXml() + body;
   if (NOTES.length) body += notesXml(rtl, add('الشروحات', 1));
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   return await saveDocx(body, rtl, outName() + '.docx', true);
@@ -1720,7 +1752,7 @@ $('queueStart').addEventListener('click', async () => {
       }
       if ($('queueAutoProof').checked) { item.status = 'تدقيق الترجمة'; renderTrQueue(); await proofRun(true); if (trQueueStop) break; }
       item.status = 'إنشاء ملف DOCX'; renderTrQueue();
-      const blob = await buildTranslationDocxBlob();
+      const blob = await buildTranslationDocxBlob($('queueAutoProof').checked);
       $('outName').value = safeName(item.title) || ''; item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
       renderTrQueue(); $('queueStatus').textContent = `اكتمل ${done} من ${trQueue.length} كتاب في هذه الجولة. الانتقال تلقائياً إلى الكتاب التالي…`;
     }
@@ -1739,6 +1771,7 @@ $('queueStop').addEventListener('click', () => {
 });
 
 const HEAD = /^(الفصل|الباب|الجزء|القسم|الكتاب|المقدمة|الخاتمة|تمهيد|تصدير|الملحق|إهداء)(\s|$|[:.\-–—،])/;
+const smallBrandXml = () => '<w:p><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="360"/><w:jc w:val="center"/></w:pPr>' + rXml('AkamiEven', { sz: 28, b: true, color: '7A7A7A' }) + '</w:p>';
 const brandXml = () => '<w:p><w:pPr><w:keepNext/><w:spacing w:before="480" w:after="1800"/><w:jc w:val="center"/></w:pPr>' + rXml('AkamiEven', { sz: 96, b: true }) + '</w:p>';
 const isChapHead = t => { t = t.trim(); const f = t.split(/[\s.:\-–—،]/)[0]; return !!(chapKeyLine(t) || (f && chapNum(f))); };
 function rXml(t, o = {}) {
@@ -2128,7 +2161,7 @@ function pfRow(i) {
     const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'sec sm'; tg.textContent = 'عرض الفقرات المتغيّرة فقط';
     tg.addEventListener('click', () => { const on = box.classList.toggle('onlych'); tg.textContent = on ? 'عرض كل الفقرات' : 'عرض الفقرات المتغيّرة فقط'; });
     box.append(leg, tg);
-    [['الأصل', null], ['قبل التدقيق', df.fo], ['بعد التدقيق', df.fn]].forEach(([l, fr]) => { const w = document.createElement('div'), b = document.createElement('b'), d = document.createElement('div'); b.textContent = l; if (fr) d.appendChild(fr); else d.textContent = chunks[i].join('\n\n'); w.append(b, d); box.appendChild(w); });
+    [['الأصل', null], ['قبل التدقيق', df.fo], ['بعد التدقيق', df.fn]].forEach(([l, fr]) => { const w = document.createElement('div'), b = document.createElement('b'), d = document.createElement('div'); b.textContent = l; if (fr) d.appendChild(fr); else d.textContent = (PF.srcOf && PF.srcOf[i]) || chunks[i].join('\n\n'); w.append(b, d); box.appendChild(w); });
     box.hidden = false;
   });
   und.addEventListener('click', () => { if (running) return; results[i] = PF.orig[i]; delete PF.orig[i]; PF.done.delete(i); pfSave(); saveProgress(); row.remove(); pfHead(); });
@@ -2257,7 +2290,7 @@ $('pqStart').addEventListener('click', async () => {
       if (!ok) { it.status = pqStopFlag ? 'أُوقف' : 'لم يكتمل'; it.note = $('pfStatus').textContent; pqRender(); if (pqStopFlag) break; continue; }
       it.status = 'إنشاء ملف DOCX'; pqRender();
       $('outName').value = safeName(it.title) || safeName(baseName) || 'book';
-      const blob = await buildTranslationDocxBlob(); it.outputName = outName() + '.docx'; it.url = URL.createObjectURL(blob); it.status = 'اكتمل'; done++;
+      const blob = await buildTranslationDocxBlob(true); it.outputName = outName() + '.docx'; it.url = URL.createObjectURL(blob); it.status = 'اكتمل'; done++;
       $('pqStatus').textContent = `اكتمل ${done} من ${todo.length}.`; pqRender();
     }
     $('pqStatus').textContent = pqStopFlag ? 'أُوقفت القائمة.' : `انتهت القائمة: ${pq.filter(x => x.url).length} ملفاً جاهزاً للتنزيل.`;
@@ -2266,7 +2299,7 @@ $('pqStart').addEventListener('click', async () => {
 });
 $('pstart').addEventListener('click', () => proofRun(false));
 $('pstop').addEventListener('click', () => { stopFlag = true; $('pstop').disabled = true; });
-$('pfDl').addEventListener('click', () => $('dlDocx').click());
+$('pfDl').addEventListener('click', async () => { const blob = await buildTranslationDocxBlob(true); save(blob, outName() + '.docx'); });
 $('pfReset').addEventListener('click', () => { if (running) return; pfSync(); PF.done.clear(); PF.fail = {}; pfSave(); pfHead(); $('pfStatus').textContent = 'سيُدقَّق كل المقطع من جديد عند البدء.'; });
 $('tabProof').addEventListener('click', () => {
   ['viewTr', 'viewOcr', 'viewProof'].forEach(v => $(v).hidden = v !== 'viewProof');
