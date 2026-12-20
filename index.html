@@ -84,15 +84,15 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* التقدم */
 .meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .bar{height:6px;border-radius:99px;background:var(--sf2);overflow:hidden;margin:10px 0 12px}
-#fill,#ofill{display:block;height:100%;width:0;border-radius:99px;background:var(--bl);transition:width .4s}
+#fill,#ofill,#pfFill{display:block;height:100%;width:0;border-radius:99px;background:var(--bl);transition:width .4s}
 .hero{position:relative;overflow:hidden;background:#0a0e18;border-color:#1c2437;color:#eef2fa}
 .hero::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:#6b9bff}
 .hero h2{color:#aeb9d0;border-color:#1f2940}
-.hero .hint,.hero label,.hero #eta,.hero #oeta{color:#93a0ba}
-#pct,#opct{font:700 3.6rem/1 var(--serif);font-variant-numeric:tabular-nums}
+.hero .hint,.hero label,.hero #eta,.hero #oeta,.hero #pfEta{color:#93a0ba}
+#pct,#opct,#pfPct{font:700 3.6rem/1 var(--serif);font-variant-numeric:tabular-nums}
 .hero .bar{background:#1c2437}
-.hero #fill,.hero #ofill{background:#6b9bff}
-#status,#ostatus{font-size:.92rem;color:#d5ddf0}
+.hero #fill,.hero #ofill,.hero #pfFill{background:#6b9bff}
+#status,#ostatus,#pfStatus{font-size:.92rem;color:#d5ddf0}
 .hero button.sec{background:#121a2c;border-color:#2a3550;color:#eef2fa}
 .hero button:not(.sec){background:#6b9bff;color:#06112b;border-color:#6b9bff}
 .hero :is(input[type=text],input[type=number],select){background:#121a2c;border-color:#2a3550;color:#fff}
@@ -116,11 +116,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* شريط التشغيل السفلي */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 .dockbar{position:absolute;inset:-1px 0 auto 0;height:2px}
-#dockFill,#odockFill{display:block;height:100%;width:0;background:var(--bl);transition:width .4s}
+#dockFill,#odockFill,#pdockFill{display:block;height:100%;width:0;background:var(--bl);transition:width .4s}
 .dockin{max-width:680px;margin:0 auto;display:flex;gap:8px}
-#start,#ostart{flex:1;font-size:1.05rem;min-height:50px}
-#stop,#ostop{min-width:96px;min-height:50px;background:transparent;color:var(--rd);border-color:var(--rd)}
-#stop:not(:disabled),#ostop:not(:disabled){background:color-mix(in srgb,var(--rd) 12%,transparent)}
+#start,#ostart,#pstart{flex:1;font-size:1.05rem;min-height:50px}
+#stop,#ostop,#pstop{min-width:96px;min-height:50px;background:transparent;color:var(--rd);border-color:var(--rd)}
+#stop:not(:disabled),#ostop:not(:disabled),#pstop:not(:disabled){background:color-mix(in srgb,var(--rd) 12%,transparent)}
 
 /* المعاينة والملاحظات والقوائم */
 .revbox{max-height:160px;overflow:auto;padding:10px;border-radius:10px;background:var(--sf2);font-size:.9rem;white-space:pre-wrap;color:var(--mut)}
@@ -143,6 +143,27 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .qtitle{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
 .qtitle input{min-height:38px;padding:6px 10px;font-size:15px;flex:1;min-width:0}
 .qtitle button{flex:none;min-height:38px;padding:4px 12px;font-size:.84rem}
+#pfList{max-height:none}
+.pfrow{padding:12px 0;border-top:1px solid var(--ln)}
+.pfhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pfhead span{color:var(--mut);font-size:.85rem}
+.pfhead div{display:flex;gap:6px}
+.pfhead button{min-height:34px;padding:4px 12px;font-size:.84rem}
+.pfcmp{display:grid;gap:10px;margin-top:10px}
+.dl{background:color-mix(in srgb,var(--rd) 18%,transparent);color:var(--rd);text-decoration:line-through;border-radius:3px}
+.ad{background:color-mix(in srgb,var(--bl) 20%,transparent);border-radius:3px}
+.pp{display:block;margin-bottom:.7em}.pp:last-child{margin-bottom:0}
+.onlych .pp[data-ch="0"]{display:none}
+.pfleg{font-size:.82rem;color:var(--mut)}
+.pfcmp b{display:block;font-size:.8rem;color:var(--mut);margin-bottom:4px}
+.pfcmp div>div{white-space:pre-wrap;font:400 1.05rem/1.9 var(--serif);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto}
+#libPanel{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.libbox{width:100%;max-width:720px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:20px}
+.libhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.libhead h2{margin:0;padding:0;border:0}
+.librow{padding:14px 0;border-top:1px solid var(--ln)}
+.librow b{display:block;overflow-wrap:anywhere}.librow small{display:block;color:var(--mut);margin:2px 0 8px}
+.librow .bar{margin:6px 0 10px;height:5px}.librow .bar i{display:block;height:100%;background:var(--bl);border-radius:99px}
+.librow .btns{margin-top:0}.librow button{min-height:36px;padding:4px 14px;font-size:.86rem}
 .queuebuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .queuebuttons button{flex:1;min-width:110px}
 .queueempty{color:var(--mut);font-size:.85rem;text-align:center;padding:8px}
@@ -168,12 +189,12 @@ h1{font-size:2.3rem}
 <header class="top"><button type="button" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰</button><h1>مترجم كتب</h1><p class="brand">AkamiEven</p></header>
 <div id="scrim" hidden></div>
 <aside id="drawer" aria-label="القائمة"><h3>الأدوات</h3>
-<button type="button" class="on" data-tab="tr">ترجمة الكتب</button><button type="button" data-tab="ocr">تفريغ PDF</button>
+<button type="button" class="on" data-tab="tr">ترجمة الكتب</button><button type="button" data-tab="ocr">تفريغ PDF</button><button type="button" data-tab="proof">تدقيق الترجمة</button><h3>المحفوظات</h3><button type="button" id="goLib">المكتبة</button>
 <h3>اذهب إلى</h3>
 <button type="button" data-go="c-book">الملف والمفتاح</button><button type="button" data-go="c-set">الإعدادات</button><button type="button" data-go="c-prog">التقدم والتنزيل</button><button type="button" data-go="c-log">سجل العمليات</button>
 <button type="button" id="goTop">إلى أعلى الصفحة</button>
 <div class="dfoot">مترجم كتب · AkamiEven</div></aside>
-<nav class="tabs" aria-label="الأدوات"><button type="button" class="on" id="tabTr">ترجمة</button><button type="button" id="tabOcr">تفريغ PDF</button></nav>
+<nav class="tabs" aria-label="الأدوات"><button type="button" class="on" id="tabTr">ترجمة</button><button type="button" id="tabOcr">تفريغ PDF</button><button type="button" id="tabProof">تدقيق</button></nav>
 <main class="layout" id="viewTr">
 <div class="colA">
 
@@ -188,6 +209,7 @@ h1{font-size:2.3rem}
     <input type="file" id="queueFiles" accept=".docx,.epub,.txt,.md" multiple hidden>
     <label><input type="checkbox" id="queueAutoPrep" checked> لكل كتاب: استخرج مسرداً تلقائياً، واقرأ الكتاب وأنشئ دليل المترجم قبل الترجمة</label>
     <label><input type="checkbox" id="queueAutoTitle" checked> ترجم اسم كل كتاب تلقائياً عند إضافته (ويمكنك تعديل أي اسم بنفسك)</label>
+    <label><input type="checkbox" id="queueAutoProof"> دقّق الترجمة تلقائياً بعد انتهاء كل كتاب (يستهلك طلبات إضافية)</label>
     <div class="hint">تُعالَج الكتب بالتتابع، ويُنشأ ملف DOCX مستقل لكل كتاب. إعداد المسرد والدليل اختياري ويمكن إيقافه من المربع أعلاه.</div>
     <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueNames">ترجمة الأسماء</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
     <div class="hint" id="queueStatus">لم تُضف كتب بعد.</div>
@@ -424,6 +446,50 @@ h1{font-size:2.3rem}
 </div>
 </main>
 
+<main class="layout" id="viewProof" hidden>
+<div class="colA">
+  <section class="card c-book"><h2>تدقيق الترجمة</h2>
+    <div class="hint" id="pfBook" style="margin:0 0 6px">لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب» ثم عد إلى هنا.</div>
+    <div class="hint">يُرسَل كل مقطع مترجَم مع أصله، فتُصحَّح الأخطاء والأسماء، وتُزال الركاكة والتكرار والآلية، وتُراجَع الشروحات: يُحذف غير اللازم والحارق، ويُضاف الناقص بحذر.</div>
+    <label for="pfLevel">درجة التدقيق</label>
+    <select id="pfLevel"><option value="light">خفيف: تصحيح الأخطاء فقط</option><option value="mid" selected>متوسط: أخطاء وركاكة وتكرار</option><option value="deep">عميق: إعادة صياغة كل ما يبدو مترجَماً</option></select>
+    <label for="pfNotesMode">الشروحات</label>
+    <select id="pfNotesMode"><option value="full" selected>مراجعة كاملة: حذف الحارق وغير اللازم وإضافة الناقص</option><option value="remove">حذف الحارق وغير اللازم فقط</option><option value="keep">إبقاء الشروحات كما هي</option></select>
+    <details class="grp"><summary>إعدادات متقدمة</summary>
+      <div class="cap">ما الذي يُدقَّق</div>
+      <label><input type="checkbox" id="pfFacc" checked> مطابقة الأصل (أخطاء المعنى والحذف والإضافة)</label>
+      <label><input type="checkbox" id="pfFflu" checked> الركاكة والصياغة الآلية</label>
+      <label><input type="checkbox" id="pfFrep" checked> التكرار والحشو</label>
+      <label><input type="checkbox" id="pfFcon" checked> اتساق الأسماء والمصطلحات</label>
+      <label><input type="checkbox" id="pfFpun" checked> الإملاء والنحو وعلامات الترقيم</label>
+      <label><input type="checkbox" id="pfFdia" checked> طبيعية الحوار</label>
+      <div class="row"><div><label for="pfFrom">من المقطع</label><input type="number" id="pfFrom" min="1" placeholder="1"></div><div><label for="pfTo">إلى المقطع</label><input type="number" id="pfTo" min="1" placeholder="الأخير"></div></div>
+      <div class="row"><div><label for="pfPasses">عدد مرات التمرير</label><select id="pfPasses"><option value="1" selected>مرة واحدة</option><option value="2">مرتان (أدق وأبطأ)</option></select></div>
+      <div><label for="pfTol">تحمّل تغيّر الطول</label><select id="pfTol"><option value="0.15">ضيّق (±15%)</option><option value="0.3" selected>معتدل (±30%)</option><option value="0.5">واسع (±50%)</option></select></div></div>
+      <div class="row"><div><label for="pfModel">نموذج التدقيق</label><select id="pfModel"></select></div><div><label for="pfThink">مستوى التفكير</label><select id="pfThink"></select></div></div>
+      <label for="pfExtra">تعليمات إضافية للتدقيق</label>
+      <textarea id="pfExtra" placeholder="مثال: لا تغيّر ألقاب النبلاء، وأبقِ أسلوب السرد بصيغة الماضي."></textarea>
+    </details>
+    <div class="btns"><button type="button" class="sec" id="pfReset">إعادة تدقيق كل المقاطع</button></div>
+  </section>
+  <section class="card c-notes"><h2>التعديلات</h2><div class="hint" id="pfInfo" style="margin:0 0 8px">ستظهر هنا المقاطع التي عُدّلت، ويمكنك مقارنتها بالأصل أو التراجع عن أي منها.</div><div id="pfList"></div></section>
+</div>
+<div class="colB">
+  <section class="card hero c-prog"><h2>التقدم</h2>
+    <div class="meta"><span id="pfPct">0%</span><span id="pfEta"></span></div>
+    <div class="bar"><i id="pfFill"></i></div>
+    <div id="pfStatus">في انتظار الترجمة.</div>
+    <div class="btns"><button type="button" class="sec" id="pfDl" style="flex:1 1 100%" disabled>تنزيل docx بعد التدقيق</button></div>
+  </section>
+</div>
+</main>
+<div id="libPanel" hidden role="dialog" aria-modal="true" aria-label="المكتبة"><div class="libbox">
+  <div class="libhead"><h2>الكتب المحفوظة في المتصفح</h2><button type="button" class="sec sm" id="libClose">إغلاق</button></div>
+  <div class="hint" id="libUsage" style="margin:0 0 12px"></div>
+  <div id="libList"></div>
+  <div class="btns"><button type="button" class="sec" id="libClearAll">تفريغ الكل</button></div>
+</div></div>
+<div class="dock" id="dockProof" hidden><span class="dockbar"><i id="pdockFill"></i></span><div class="dockin"><button id="pstart" disabled>ابدأ التدقيق</button><button id="pstop" disabled>إيقاف</button></div></div>
 <div class="dock" id="dockOcr" hidden><span class="dockbar"><i id="odockFill"></i></span><div class="dockin"><button id="ostart" disabled>ابدأ التفريغ</button><button id="ostop" disabled>إيقاف</button></div></div>
 
 <div class="dock" id="dockTr"><span class="dockbar"><i id="dockFill"></i></span><div class="dockin"><button id="start" disabled>ابدأ الترجمة</button><button id="stop" disabled>إيقاف</button></div></div>
@@ -679,7 +745,7 @@ async function loadTranslationBook(f) {
     $('status').textContent = 'جاهز.';
     $('start').disabled = paras.length === 0;
     $('dlDocx').disabled = true;
-    setProgress(0, 1); $('eta').textContent = ''; tryRestore();
+    setProgress(0, 1); $('eta').textContent = ''; await tryRestore();
     log(`تمت قراءة «${f.name}».`);
     return paras.length > 0;
   } catch (err) {
@@ -1190,10 +1256,28 @@ function setProgress(d, t) {
   $('fill').style.width = p + '%'; $('dockFill').style.width = p + '%'; $('pct').textContent = p + '%';
   document.title = d && d < t ? `(${d}/${t}) مترجم الكتب` : 'مترجم الكتب';
 }
-function saveProgress() {
-  try { localStorage.setItem(fileKey, JSON.stringify({ max: chunks.maxUsed, results, failed: failedParas })); }
-  catch (e) { if (!saveWarned) { saveWarned = true; log('تعذّر حفظ التقدم تلقائياً؛ نزّل الملف دورياً.', 'warn'); } }
+/* التخزين الكبير: IndexedDB (مساحته أكبر بكثير من localStorage) */
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('bt_store', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (m, f) => open().then(db => new Promise((res, rej) => { const t = db.transaction('kv', m), q = f(t.objectStore('kv')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); }));
+  return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
+})();
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+const metaOf = (key, v, bytes) => ({ name: v.name || key.split(':').slice(1, -1).join(':'), total: (v.results || []).length, done: (v.results || []).filter(r => r !== null).length, proofDone: ((v.proof && v.proof.done) || []).length, bytes: bytes || (v.results || []).reduce((a, r) => a + (r ? r.length * 2 : 0), 0), updated: v.updated || Date.now() });
+(async () => {   // ترحيل ما حُفظ سابقاً في localStorage إلى IndexedDB لتحرير المساحة
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || !k.startsWith('bt_prog:')) continue;
+    try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.results)) { v.updated = Date.now(); await DB.set(k, v); await DB.set('meta:' + k, metaOf(k, v)); } localStorage.removeItem(k); } catch (e) {} } } catch (e) {}
+})();
+let spTimer = null;
+async function flushProgress() {
+  if (!fileKey || !chunks.length) return;
+  const rec = { max: chunks.maxUsed, results, failed: failedParas, name: $('fileName').textContent || baseName, updated: Date.now(), proof: { done: [...PF.done], orig: PF.orig } };
+  try { await DB.set(fileKey, rec); await DB.set('meta:' + fileKey, metaOf(fileKey, rec)); }
+  catch (e) { if (!saveWarned) { saveWarned = true; log('تعذّر حفظ التقدم في مخزن المتصفح (قد تكون المساحة ممتلئة)؛ افتح «المكتبة» لتفريغ كتب قديمة أو نزّل ملف الاستكمال.', 'warn'); } }
 }
+function saveProgress() { clearTimeout(spTimer); spTimer = setTimeout(flushProgress, 250); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && spTimer) { clearTimeout(spTimer); flushProgress(); } });
 function applyProgress(sv) {
   if (!sv || !Array.isArray(sv.results)) return false;
   const c = makeChunks(paras, sv.max);
@@ -1203,13 +1287,13 @@ function applyProgress(sv) {
   chunks = c; chunks.maxUsed = sv.max; results = sv.results; failedParas = sv.failed || 0;
   $('chunk').value = sv.max;
   setProgress(n, chunks.length);
-  $('dlDocx').disabled = false;
+  $('dlDocx').disabled = false; pfAdopt(sv.proof);
   $('status').textContent = `استُعيد تقدم محفوظ (${n} من ${chunks.length}). اضغط ابدأ للمتابعة.`;
   log(`استُعيد التقدم: ${n}/${chunks.length}.`);
   return true;
 }
-function tryRestore() {
-  try { applyProgress(JSON.parse(localStorage.getItem(fileKey) || 'null')); } catch (e) { /* تجاهل */ }
+async function tryRestore() {
+  try { let sv = await DB.get(fileKey); if (!sv) { const l = localStorage.getItem(fileKey); if (l) sv = JSON.parse(l); } applyProgress(sv); } catch (e) { /* تجاهل */ }
 }
 function applySettings(o) {
   if (!o) return;
@@ -1228,7 +1312,7 @@ $('saveProg').addEventListener('click', () => {
   const st = {};
   SAVED.forEach(id => { const el = $(id); st[id] = el.type === 'checkbox' ? el.checked : el.value; });
   st.guide = $('guide').value;
-  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st, proof: { done: [...PF.done], orig: PF.orig } })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = (baseName || 'book') + '-progress.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -1261,7 +1345,7 @@ $('eye').addEventListener('click', () => {
 $('reset').addEventListener('click', () => {
   if (running) return;
   if (!confirm('سيُمسح التقدم المحفوظ لهذا الكتاب. متابعة؟')) return;
-  try { localStorage.removeItem(fileKey); } catch (e) {}
+  clearTimeout(spTimer); DB.del(fileKey).catch(() => {}); DB.del('meta:' + fileKey).catch(() => {});
   results = []; chunks = []; failedParas = 0;
   setProgress(0, 1); $('eta').textContent = ''; $('dlDocx').disabled = true;
   $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…';
@@ -1623,6 +1707,7 @@ $('queueStart').addEventListener('click', async () => {
         if (trQueueStop) break;
         continue;
       }
+      if ($('queueAutoProof').checked) { item.status = 'تدقيق الترجمة'; renderTrQueue(); await proofRun(true); if (trQueueStop) break; }
       item.status = 'إنشاء ملف DOCX'; renderTrQueue();
       const blob = await buildTranslationDocxBlob();
       $('outName').value = safeName(item.title) || ''; item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
@@ -1897,6 +1982,243 @@ $('revRe').addEventListener('click', async () => {
   finally { maxTries = Infinity; curChunk = -1; btn.disabled = false; }
 });
 
+
+/* ---------- تدقيق الترجمة (مقارنة بالأصل وإصلاح الركاكة والشروحات) ---------- */
+const PF = { key: null, orig: {}, done: new Set(), fail: {} };
+const pfStrip = t => (t || '').replace(NOTE_RE, '');
+const pfParas = t => t.split(/\n\s*\n/).filter(x => x.trim()).length;
+const pfMarks = t => (t.match(/\{\{/g) || []).length;
+function pfSync() {
+  if (PF.key === fileKey) return;
+  PF.key = fileKey; PF.orig = {}; PF.fail = {}; $('pfList').innerHTML = '';
+  PF.done = new Set();
+}
+const pfSave = () => saveProgress();
+function pfAdopt(p) {   // استعادة حالة التدقيق من التخزين أو من ملف الاستكمال
+  PF.key = fileKey; PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; $('pfList').innerHTML = '';
+  Object.keys(PF.orig).forEach(i => pfRow(+i));
+}
+function pfFillOpts() {
+  const m = $('pfModel'), t = $('pfThink'), pm = m.value, pt = t.value;
+  m.innerHTML = '<option value="__same">نفس نموذج الترجمة</option>' + modelIds().map(id => `<option value="${id}">${id}</option>`).join('');
+  t.innerHTML = '<option value="__same">كما في الإعدادات</option>' + $('think').innerHTML;
+  if ([...m.options].some(o => o.value === pm)) m.value = pm; if ([...t.options].some(o => o.value === pt)) t.value = pt;
+}
+const pfCfg = () => { const C = trCfg(), m = $('pfModel').value, t = $('pfThink').value; if (m && m !== '__same') C.model = m; if (t && t !== '__same') C.think = t; return C; };
+function pfHead() {
+  pfSync();
+  const n = results.filter(r => r !== null).length, d = [...PF.done].filter(i => results[i] != null).length;
+  $('pfBook').textContent = chunks.length ? `${baseName}: ${n} مقطعاً مترجماً من ${chunks.length}، دُقّق منها ${d}.` : 'لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب» ثم عد إلى هنا.';
+  const pct = n ? Math.round(d / n * 100) : 0; $('pfPct').textContent = pct + '%'; $('pfFill').style.width = pct + '%'; $('pdockFill').style.width = pct + '%';
+  $('pstart').disabled = !n || running; $('pfDl').disabled = !n;
+}
+function proofSys(i) {
+  const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
+  const lvl = { light: 'Light touch: fix only real errors (mistranslation, omission, wrong name, gender, number, grammar, typos) and glaring awkwardness; otherwise keep the wording.',
+    mid: 'Balanced: fix all errors AND rewrite stiff, calque-like, mechanical or repetitive phrasing so it reads as natural, elegant prose; keep sentence structure where it already works.',
+    deep: 'Deep: fix all errors AND recast any sentence that still sounds translated or machine-made; vary openings and connectors, remove repetition, so it reads as if originally written in the target language. Never change the meaning.' }[$('pfLevel').value];
+  const duty = [['pfFacc', "Compare the translation with the source sentence by sentence. Fix mistranslations, omissions, additions, wrong names, gender, number, tense and pronouns. If any part was left untranslated, translate it."],
+    ['pfFflu', 'Remove stiffness: word-by-word phrasing, foreign-sounding structures, robotic or mechanical wording. The result must be fluent, natural and clear.'],
+    ['pfFrep', 'Remove needless repetition of words, phrases and sentence patterns, and empty filler; vary openings and connectors.'],
+    ['pfFcon', 'Keep names and terms consistent with the glossary and the rest of the book.'],
+    ['pfFpun', 'Fix spelling, grammar and punctuation (Arabic ، ؛ ؟ and «» for quotations).'],
+    ['pfFdia', 'Make dialogue sound natural for each speaker while keeping the quotation formatting.']].filter(([id]) => $(id).checked).map(([, t]) => '- ' + t).join('\n');
+  let s = `You are a senior literary editor and proofreader of ${lang}. You receive the SOURCE passage of a book and its current TRANSLATION into ${lang}. Return the corrected final translation.
+Editing duties (do ONLY these; leave everything else untouched):
+${duty || '- Make no changes except where the translation is plainly wrong.'}
+- Level: ${lvl}
+- Never summarize, censor, moralize or add ideas.
+Format rules: output ONLY the corrected translation. Keep exactly the same number of paragraphs, separated by one blank line. Lines starting with '#', '##' or '###' are headings: keep their prefix. Never output the SOURCE, labels or comments.`;
+  if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
+  const gl = $('gloss').value.trim(); if (gl) s += `\n\nMandatory glossary ("source = translation"):\n${gl}`;
+  const gd = $('guide').value.trim();
+  if (gd) s += `\n\nTranslator's guide to the whole book (contains spoilers for YOUR eyes only). This passage lies at about ${Math.round(i / chunks.length * 100)}% of the book.\n${gd}`;
+  const ex = $('extra').value.trim(); if (ex) s += '\n\nAdditional instructions from the user:\n- ' + ex;
+  const px = $('pfExtra').value.trim(); if (px) s += '\n\nAdditional proofreading instructions from the user:\n- ' + px;
+  const nm = $('pfNotesMode').value;
+  if (nm !== 'keep') {
+    const dens = { low: 'at most 2 markers per passage', mid: 'at most about 5 markers per passage', high: 'up to about 10 markers per passage' }[$('ndens').value] || 'at most about 5 markers per passage';
+    const done = [...new Set(collectNotes(i).map(x => x.term).filter(Boolean))].slice(-150).join('، ');
+    s += `\n\nExplanation markers use the format {{term|explanation}} placed right after the word. Review every existing marker:
+- DELETE a marker completely (braces included) if it explains a common or obvious word, restates the word with a synonym, repeats a term explained earlier, runs longer than one short sentence, or contains a SPOILER: any event, identity, relationship, motive or outcome that the reader cannot know yet at this point of the story.
+- KEEP the useful ones, fixing their wording if poor.
+${nm === 'full' ? `- ADD a marker only for a rare, archaic, technical, invented, foreign or cultural term that truly needs one and has none (${dens}, one short spoiler-free sentence, never the same term twice).` : '- Do NOT add any new marker.'}` + (done ? `\nAlready explained elsewhere (never mark again): ${done}` : '');
+  } else s += '\n\nKeep every existing {{term|explanation}} marker exactly as it is, in place, and add no new ones.';
+  return s;
+}
+async function proofChunk(i, base) {
+  const src = chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
+  let cur = base != null ? base : results[i];
+  const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
+  curChunk = i;
+  for (let p = 0; p < passes; p++) {
+    const user = (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${cur}`;
+    let ok = null;
+    for (let a = 0; a < 2 && !ok; a++) {
+      const r = await callGemini(user, null, null, proofSys(i) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
+      if (r.status !== 'ok') { if (a) return p ? { text: cur } : { err: r.reason }; continue; }
+      const out = r.text.trim(), la = pfStrip(cur).length, lb = pfStrip(out).length;
+      if (pfParas(out) === pfParas(cur) && lb >= la * (1 - tol) && lb <= la * (1 + tol)) ok = out;
+    }
+    if (!ok) return p ? { text: cur } : { err: 'اختلف عدد الفقرات أو الطول' };
+    cur = ok;
+  }
+  return { text: cur };
+}
+const pfDiff = (a, b) => { const A = pfStrip(a).split(/\s+/), B = pfStrip(b).split(/\s+/), m = new Map(); A.forEach(w => m.set(w, (m.get(w) || 0) + 1)); let same = 0; B.forEach(w => { const c = m.get(w); if (c > 0) { same++; m.set(w, c - 1); } }); return Math.round(100 * (1 - same / Math.max(A.length, B.length, 1))); };
+
+/* ---------- تلوين الفروق كلمة بكلمة (لكل فقرة على حدة) ---------- */
+const pfTok = p => p.match(/\{\{[^{}]*\}\}|(?:(?!\{\{)\S)+/g) || [];
+function pfKeep(a, b) {   // أطول تسلسل مشترك: يرجع أي الكلمات بقيت كما هي
+  const n = a.length, m = b.length, ka = new Array(n).fill(false), kb = new Array(m).fill(false);
+  if (n * m > 4e6) return [ka.fill(true), kb.fill(true)];
+  const w = m + 1, d = new Uint16Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) d[i * w + j] = a[i] === b[j] ? d[(i + 1) * w + j + 1] + 1 : Math.max(d[(i + 1) * w + j], d[i * w + j + 1]);
+  let i = 0, j = 0;
+  while (i < n && j < m) { if (a[i] === b[j]) { ka[i] = kb[j] = true; i++; j++; } else if (d[(i + 1) * w + j] >= d[i * w + j + 1]) i++; else j++; }
+  return [ka, kb];
+}
+function pfPara(text, keep, cls) {
+  const el = document.createElement('span'); el.className = 'pp'; let k = -1, changed = false;
+  (text.match(/\{\{[^{}]*\}\}|\s+|(?:(?!\{\{)\S)+/g) || []).forEach(tok => {
+    if (/^\s+$/.test(tok)) { el.appendChild(document.createTextNode(tok)); return; }
+    k++; if (keep[k]) { el.appendChild(document.createTextNode(tok)); return; }
+    const sp = document.createElement('span'); sp.className = cls; sp.textContent = tok; el.appendChild(sp); changed = true;
+  });
+  el.dataset.ch = changed ? '1' : '0'; return el;
+}
+function pfDiffPanes(oldT, newT) {
+  const sp = t => t.split(/\n\s*\n/).filter(x => x.trim());
+  let A = sp(oldT), B = sp(newT);
+  if (A.length !== B.length) { A = [oldT]; B = [newT]; }
+  const fo = document.createDocumentFragment(), fn = document.createDocumentFragment(); let n = 0;
+  A.forEach((pa, i) => {
+    const ta = pfTok(pa), tb = pfTok(B[i]), [ka, kb] = pfKeep(ta, tb);
+    const x = pfPara(pa, ka, 'dl'), y = pfPara(B[i], kb, 'ad'); if (y.dataset.ch === '1' || x.dataset.ch === '1') n++;
+    fo.appendChild(x); fn.appendChild(y);
+  });
+  return { fo, fn, n, total: A.length };
+}
+function pfRow(i) {
+  const old = $('pfList').querySelector(`[data-i="${i}"]`); if (old) old.remove();
+  if (PF.orig[i] == null || PF.orig[i] === results[i]) return;
+  const row = document.createElement('div'); row.className = 'pfrow'; row.dataset.i = i;
+  const h = document.createElement('div'); h.className = 'pfhead';
+  const t = document.createElement('span'); t.textContent = `المقطع ${i + 1} · تغيّر نحو ${pfDiff(PF.orig[i], results[i])}% · الشروحات ${pfMarks(PF.orig[i])} ← ${pfMarks(results[i])}`;
+  const bt = document.createElement('div'), cmp = document.createElement('button'), und = document.createElement('button');
+  cmp.type = und.type = 'button'; cmp.className = und.className = 'sec'; cmp.textContent = 'المقارنة'; und.textContent = 'تراجع';
+  const rt = document.createElement('button'); rt.type = 'button'; rt.className = 'sec'; rt.textContent = 'إعادة المحاولة'; rt.addEventListener('click', () => proofRun(false, [i]));
+  const box = document.createElement('div'); box.className = 'pfcmp'; box.hidden = true;
+  cmp.addEventListener('click', () => {
+    if (!box.hidden) { box.hidden = true; return; }
+    box.innerHTML = ''; box.classList.remove('onlych');
+    const df = pfDiffPanes(PF.orig[i], results[i]);
+    const leg = document.createElement('span'); leg.className = 'pfleg'; leg.textContent = `تغيّرت ${df.n} من ${df.total} فقرة. الأحمر المشطوب: ما حُذف أو بُدِّل، والأزرق: ما أُضيف أو بُدِّل.`;
+    const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'sec sm'; tg.textContent = 'عرض الفقرات المتغيّرة فقط';
+    tg.addEventListener('click', () => { const on = box.classList.toggle('onlych'); tg.textContent = on ? 'عرض كل الفقرات' : 'عرض الفقرات المتغيّرة فقط'; });
+    box.append(leg, tg);
+    [['الأصل', null], ['قبل التدقيق', df.fo], ['بعد التدقيق', df.fn]].forEach(([l, fr]) => { const w = document.createElement('div'), b = document.createElement('b'), d = document.createElement('div'); b.textContent = l; if (fr) d.appendChild(fr); else d.textContent = chunks[i].join('\n\n'); w.append(b, d); box.appendChild(w); });
+    box.hidden = false;
+  });
+  und.addEventListener('click', () => { if (running) return; results[i] = PF.orig[i]; delete PF.orig[i]; PF.done.delete(i); pfSave(); saveProgress(); row.remove(); pfHead(); });
+  bt.append(cmp, rt, und); h.append(t, bt); row.append(h, box); $('pfList').prepend(row);
+}
+function pfFailRow(i) {
+  const old = $('pfList').querySelector(`[data-f="${i}"]`); if (old) old.remove();
+  if (!PF.fail[i]) return;
+  const row = document.createElement('div'); row.className = 'pfrow'; row.dataset.f = i;
+  const h = document.createElement('div'), t = document.createElement('span'), bt = document.createElement('div'), rt = document.createElement('button'); h.className = 'pfhead';
+  t.textContent = `المقطع ${i + 1} · تعذّر تدقيقه (${PF.fail[i]})`; t.style.color = 'var(--rd)'; rt.type = 'button'; rt.className = 'sec'; rt.textContent = 'إعادة المحاولة'; rt.addEventListener('click', () => proofRun(false, [i]));
+  bt.appendChild(rt); h.append(t, bt); row.appendChild(h); $('pfList').prepend(row);
+}
+async function proofRun(auto, only) {
+  if (running || window.ocrRunning || !chunks.length) return false;
+  if (!$('key').value.trim()) { $('pfStatus').textContent = 'أدخل مفتاح API أولاً.'; return false; }
+  pfSync();
+  const from = Math.max(1, parseInt($('pfFrom').value, 10) || 1) - 1, to = Math.min(chunks.length, parseInt($('pfTo').value, 10) || chunks.length) - 1;
+  const todo = only || chunks.map((_, i) => i).filter(i => i >= from && i <= to && results[i] !== null && !PF.done.has(i));
+  if (!todo.length) { $('pfStatus').textContent = 'لا توجد مقاطع تنتظر التدقيق.'; return true; }
+  running = true; stopFlag = false; keepAwake(true); $('pstart').disabled = true; $('pstop').disabled = false;
+  const delay = (parseFloat($('delay').value) || 0) * 1000, t0 = Date.now(); let n = 0, failed = 0;
+  log(`بدء تدقيق الترجمة — ${todo.length} مقطعاً.`);
+  try {
+    for (const i of todo) {
+      if (stopFlag || trQueueStop) throw new Stopped();
+      $('pfStatus').textContent = `تدقيق المقطع ${i + 1} من ${chunks.length}`;
+      if (n && delay) await sleep(delay);
+      const r = await proofChunk(i, only && PF.orig[i] != null ? PF.orig[i] : undefined);
+      if (r.text) { if (PF.orig[i] == null) PF.orig[i] = results[i]; results[i] = r.text; delete PF.fail[i]; PF.done.add(i); pfSave(); pfRow(i); pfFailRow(i); }
+      else { failed++; PF.fail[i] = r.err; pfFailRow(i); log(`تدقيق المقطع ${i + 1}: تُرك كما هو (${r.err}).`, 'warn'); }
+      n++; pfHead();
+      $('pfEta').textContent = n < todo.length ? `المتبقي نحو ${Math.max(1, Math.ceil((Date.now() - t0) / n * (todo.length - n) / 60000))} دقيقة` : '';
+    }
+    $('pfStatus').textContent = failed ? `اكتمل التدقيق (${failed} مقطعاً تُرك كما هو).` : 'اكتمل التدقيق. يمكنك تنزيل الملف.';
+    log('انتهى تدقيق الترجمة.'); return true;
+  } catch (e) {
+    if (e instanceof Stopped) { $('pfStatus').textContent = 'أُوقف التدقيق. اضغط ابدأ للمتابعة.'; log('أُوقف التدقيق.', 'warn'); }
+    else { $('pfStatus').textContent = 'توقف بسبب خطأ: ' + (e.message || e); log(e.message, 'err'); }
+    return false;
+  } finally { running = false; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('pstop').disabled = true; $('pfEta').textContent = ''; pfHead(); }
+}
+$('pstart').addEventListener('click', () => proofRun(false));
+$('pstop').addEventListener('click', () => { stopFlag = true; $('pstop').disabled = true; });
+$('pfDl').addEventListener('click', () => $('dlDocx').click());
+$('pfReset').addEventListener('click', () => { if (running) return; pfSync(); PF.done.clear(); PF.fail = {}; pfSave(); pfHead(); $('pfStatus').textContent = 'سيُدقَّق كل المقطع من جديد عند البدء.'; });
+$('tabProof').addEventListener('click', () => {
+  ['viewTr', 'viewOcr', 'viewProof'].forEach(v => $(v).hidden = v !== 'viewProof');
+  ['dockTr', 'dockOcr', 'dockProof'].forEach(d => $(d).hidden = d !== 'dockProof');
+  ['tabTr', 'tabOcr', 'tabProof'].forEach(t => $(t).classList.toggle('on', t === 'tabProof'));
+  pfFillOpts(); pfHead(); window.scrollTo(0, 0);
+});
+['tabTr', 'tabOcr'].forEach(id => $(id).addEventListener('click', () => { $('viewProof').hidden = true; $('dockProof').hidden = true; $('tabProof').classList.remove('on'); }));
+
+
+/* ---------- المكتبة: الكتب المحفوظة في المتصفح ---------- */
+const fmtSize = b => b > 1048576 ? (b / 1048576).toLocaleString('ar', { maximumFractionDigits: 1 }) + ' م.ب' : Math.max(1, Math.round(b / 1024)).toLocaleString('ar') + ' ك.ب';
+async function libRender() {
+  const box = $('libList'); box.innerHTML = '';
+  try { const e = await navigator.storage.estimate(); $('libUsage').textContent = `المستخدم من مساحة الموقع: ${fmtSize(e.usage)} من نحو ${fmtSize(e.quota)}.`; } catch (e) { $('libUsage').textContent = ''; }
+  let metas = [];
+  try { for (const k of await DB.keys()) { if (!String(k).startsWith('meta:')) continue; const m = await DB.get(k); if (m) metas.push({ key: String(k).slice(5), ...m }); } } catch (e) {}
+  metas.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  if (!metas.length) { box.innerHTML = '<div class="queueempty">لا توجد كتب محفوظة بعد.</div>'; return; }
+  metas.forEach(m => {
+    const row = document.createElement('div'); row.className = 'librow';
+    const t = document.createElement('b'); t.textContent = m.name + (m.key === fileKey ? '  ·  مفتوح الآن' : '');
+    const i = document.createElement('small'); i.textContent = `${m.done}/${m.total} مقطعاً مترجماً · دُقّق ${m.proofDone || 0} · ${fmtSize(m.bytes || 0)} · ${new Date(m.updated || Date.now()).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })}`;
+    const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (m.total ? Math.round(m.done / m.total * 100) : 0) + '%'; bar.appendChild(f);
+    const bt = document.createElement('div'); bt.className = 'btns';
+    const ex = document.createElement('button'), cl = document.createElement('button');
+    ex.type = cl.type = 'button'; ex.className = 'sec'; ex.textContent = 'حفظ ملف'; cl.textContent = 'تفريغ'; cl.style.cssText = 'background:transparent;color:var(--rd);border-color:var(--rd)';
+    ex.addEventListener('click', async () => {
+      const v = await DB.get(m.key); if (!v) return;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, name: m.key, ...v })], { type: 'application/json' }));
+      a.download = (m.name || 'book').replace(/\.[^.]+$/, '') + '-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
+    cl.addEventListener('click', async () => {
+      if (running && m.key === fileKey) { alert('الكتاب قيد التشغيل الآن؛ أوقفه أولاً.'); return; }
+      if (!confirm(`سيُمسح كل ما حُفظ لكتاب «${m.name}» (الترجمة والتدقيق والمسرد والدليل). يُنصح بحفظ ملف الاستكمال أولاً. متابعة؟`)) return;
+      await libDelete(m.key); libRender();
+    });
+    bt.append(ex, cl); row.append(t, i, bar, bt); box.appendChild(row);
+  });
+}
+async function libDelete(key) {
+  clearTimeout(spTimer);
+  try { await DB.del(key); await DB.del('meta:' + key); localStorage.removeItem('bt_gloss:' + key); localStorage.removeItem('bt_guide:' + key); } catch (e) {}
+  if (key === fileKey) { results = []; chunks = []; failedParas = 0; PF.key = null; pfHead(); setProgress(0, 1); $('dlDocx').disabled = true; $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…'; }
+}
+function openLib() { $('libPanel').hidden = false; libRender(); }
+$('libClose').addEventListener('click', () => $('libPanel').hidden = true);
+$('libPanel').addEventListener('click', e => { if (e.target === $('libPanel')) $('libPanel').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('libPanel').hidden = true; });
+$('libClearAll').addEventListener('click', async () => {
+  if (running || window.bookQueueRunning) { alert('أوقف التشغيل الجاري أولاً.'); return; }
+  if (!confirm('سيُمسح كل الكتب المحفوظة في المتصفح. يُنصح بحفظ ملفات الاستكمال أولاً. متابعة؟')) return;
+  try { for (const k of await DB.keys()) if (String(k).startsWith('meta:')) await libDelete(String(k).slice(5)); } catch (e) {}
+  libRender();
+});
+
 /* ---------- السجل الدائم ---------- */
 $('logClear').addEventListener('click', () => { LOGS = []; $('log').innerHTML = ''; try { localStorage.removeItem('bt_log'); } catch (e) {} });
 $('logCopy').addEventListener('click', async () => {
@@ -1922,7 +2244,8 @@ try {
 (() => {
   const dr = $('drawer'), sc = $('scrim'), H = document.querySelector('.top h1'), P = document.querySelector('.top p');
   const ocrOn = () => !$('viewOcr').hidden;
-  const sync = () => dr.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', (b.dataset.tab === 'ocr') === ocrOn()));
+  const curTab = () => !$('viewProof').hidden ? 'proof' : (ocrOn() ? 'ocr' : 'tr');
+  const sync = () => dr.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab()));
   const brand = () => { H.textContent = 'مترجم كتب'; P.textContent = 'AkamiEven'; };
   const openD = o => { if (o) sync(); dr.classList.toggle('open', o); sc.hidden = !o; $('menuBtn').setAttribute('aria-expanded', o); };
   $('menuBtn').addEventListener('click', () => openD(!dr.classList.contains('open')));
@@ -1930,12 +2253,13 @@ try {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') openD(false); });
   dr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tab) $(b.dataset.tab === 'ocr' ? 'tabOcr' : 'tabTr').click();
+    if (b.dataset.tab) $({ ocr: 'tabOcr', proof: 'tabProof', tr: 'tabTr' }[b.dataset.tab]).click();
     if (b.dataset.go) { const el = document.querySelector((ocrOn() ? '#viewOcr' : '#viewTr') + ' .' + b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (b.id === 'goLib') openLib();
     if (b.id === 'goTop') window.scrollTo({ top: 0, behavior: 'smooth' });
     openD(false);
   });
-  ['tabTr', 'tabOcr'].forEach(id => $(id).addEventListener('click', () => setTimeout(brand, 0)));
+  ['tabTr', 'tabOcr', 'tabProof'].forEach(id => $(id).addEventListener('click', () => setTimeout(brand, 0)));
   window.addEventListener('load', () => {
     brand();
     if (window.OCR_VER !== 5) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
