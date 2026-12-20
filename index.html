@@ -102,9 +102,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* السجل */
 .loghead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--ln)}
 .loghead h2{margin:0;padding:0;border:0}.logbtns{display:flex;gap:6px}
-#log,#olog{margin-top:0;max-height:340px;overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);padding:6px 0;font-size:.9rem;line-height:1.65}
+#log,#olog,#plog{margin-top:0;max-height:340px;overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf2);padding:6px 0;font-size:.9rem;line-height:1.65}
 #log:empty::before{content:"سيظهر هنا ما يجري أثناء الفحص والترجمة.";display:block;padding:10px 12px;color:var(--mut)}
 #olog:empty::before{content:"سيظهر هنا ما يجري أثناء التفريغ.";display:block;padding:10px 12px;color:var(--mut)}
+#plog:empty::before{content:"سيظهر هنا ما يجري أثناء التدقيق.";display:block;padding:10px 12px;color:var(--mut)}
 .lr{display:flex;gap:10px;padding:5px 12px;border-inline-start:3px solid transparent}
 .lr time{flex:none;direction:ltr;font-variant-numeric:tabular-nums;color:var(--mut);font-size:.78rem;padding-top:2px}
 .lr span{min-width:0;overflow-wrap:anywhere}
@@ -179,7 +180,7 @@ h1{font-size:2.3rem}
 .layout{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
 .colA,.colB{display:flex;flex-direction:column;gap:16px;min-width:0}
 .colB{position:sticky;top:16px}
-#log,#olog{max-height:36vh}
+#log,#olog,#plog{max-height:36vh}
 .dock{right:var(--side);padding-inline:32px}
 .dockin{max-width:1240px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -466,11 +467,31 @@ h1{font-size:2.3rem}
       <div class="row"><div><label for="pfFrom">من المقطع</label><input type="number" id="pfFrom" min="1" placeholder="1"></div><div><label for="pfTo">إلى المقطع</label><input type="number" id="pfTo" min="1" placeholder="الأخير"></div></div>
       <div class="row"><div><label for="pfPasses">عدد مرات التمرير</label><select id="pfPasses"><option value="1" selected>مرة واحدة</option><option value="2">مرتان (أدق وأبطأ)</option></select></div>
       <div><label for="pfTol">تحمّل تغيّر الطول</label><select id="pfTol"><option value="0.15">ضيّق (±15%)</option><option value="0.3" selected>معتدل (±30%)</option><option value="0.5">واسع (±50%)</option></select></div></div>
-      <div class="row"><div><label for="pfModel">نموذج التدقيق</label><select id="pfModel"></select></div><div><label for="pfThink">مستوى التفكير</label><select id="pfThink"></select></div></div>
       <label for="pfExtra">تعليمات إضافية للتدقيق</label>
       <textarea id="pfExtra" placeholder="مثال: لا تغيّر ألقاب النبلاء، وأبقِ أسلوب السرد بصيغة الماضي."></textarea>
     </details>
     <div class="btns"><button type="button" class="sec" id="pfReset">إعادة تدقيق كل المقاطع</button></div>
+  </section>
+  <section class="card c-set"><h2>اتصال التدقيق ونماذجه</h2>
+    <div class="hint" style="margin:0 0 10px">إعدادات مستقلة عن قسم الترجمة: المفتاح والنماذج وترتيبها وحصتها وسجل العمليات. إن تُرك المفتاح فارغاً استُعمل مفتاح قسم الترجمة.</div>
+    <label for="pkey">مفتاح API للتدقيق</label>
+    <div class="keyrow"><input type="password" id="pkey" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="peye">إظهار</button></div>
+    <div class="hint">يبقى في متصفحك فقط ولا يُحفظ.</div>
+    <div class="row"><div><label for="pmodel">النموذج</label><select id="pmodel"></select></div>
+    <div><label for="pthink">مستوى التفكير</label><select id="pthink"><option value="low" selected>منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select></div></div>
+    <div class="btns" style="margin-top:10px"><button type="button" class="sec" id="pscan" style="flex:1;margin:0">فحص النماذج المتاحة لمفتاحي</button><button type="button" class="sec" id="pscanReset">استعادة القائمة</button></div>
+    <div class="hint" id="pscanInfo">✓ يعمل الآن · ⏱ مشغول مؤقتاً · ⛔ انتهت حصته اليوم.</div>
+    <label><input type="checkbox" id="pauto" checked> عند انتهاء الحصة اليومية لنموذج، انتقل فوراً إلى النموذج التالي</label>
+    <details><summary>ترتيب النماذج (الأفضل أولاً)</summary>
+      <textarea id="pchain" autocomplete="off" style="min-height:180px;direction:ltr;text-align:left"></textarea>
+      <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="pchainReset">استعادة الترتيب المقترح</button><button type="button" class="sec" id="pexhClear">مسح علامات «انتهت حصته»</button></div>
+    </details>
+    <details><summary>إعدادات الطلبات</summary>
+      <div class="row"><div><label for="pdelay">الانتظار بين الطلبات (ثانية)</label><input type="number" id="pdelay" value="6" min="0" max="60"></div>
+      <div><label for="pmaxout">أقصى مخرجات (توكن)</label><input type="number" id="pmaxout" value="32768" min="2048" max="65536"></div></div>
+      <label for="ptemp">درجة الحرارة (لنماذج 2.5 وGemma فقط)</label><input type="number" id="ptemp" value="0.2" min="0" max="1" step="0.1">
+      <label><input type="checkbox" id="psafe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح</label>
+    </details>
   </section>
   <section class="card c-set"><h2>تدقيق من ملفات (أصل + ترجمة)</h2>
     <div class="hint" style="margin:0 0 10px">لا يلزم أن يكون الكتاب مما ترجمتَه هنا. ارفع الأصل والترجمة (يُقابَل كل مقطع من الترجمة بالجزء المناظر من الأصل)، ويُزاوَج الملفان بحسب ترتيب الرفع، ويمكنك تغيير أي ملف في صفه.</div>
@@ -492,6 +513,7 @@ h1{font-size:2.3rem}
     <div id="pfStatus">في انتظار الترجمة.</div>
     <div class="btns"><button type="button" class="sec" id="pfDl" style="flex:1 1 100%" disabled>تنزيل docx بعد التدقيق</button></div>
   </section>
+  <section class="card c-log"><div class="loghead"><h2>سجل عمليات التدقيق</h2><div class="logbtns"><button class="sec sm" id="plogCopy" type="button">نسخ</button><button class="sec sm" id="plogClear" type="button">مسح</button></div></div><div id="plog" role="log" aria-live="polite"></div></section>
 </div>
 </main>
 <div id="libPanel" hidden role="dialog" aria-modal="true" aria-label="المكتبة"><div class="libbox">
@@ -512,9 +534,9 @@ let paras = [], baseName = 'book', chunks = [], results = [], stopFlag = false, 
 class Fatal extends Error {}
 class Stopped extends Error {}
 
-let LOGS = [], OLOGS = [];
+let LOGS = [], OLOGS = [], PLOGS = [];
 window.curTab = 'tr';
-function logRow(r, o) { logRow1(r, $(o ? 'olog' : 'log')); }
+function logRow(r, o) { logRow1(r, $(o === 'p' ? 'plog' : o ? 'olog' : 'log')); }
 function logRow1(r, box) {
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const d = document.createElement('div');
@@ -530,10 +552,10 @@ function logRow1(r, box) {
 }
 function log(msg, cls) {
   const r = { t: new Date().toLocaleTimeString('en-GB'), m: msg, c: cls || (msg.startsWith('✓') ? 'ok' : '') };
-  const o = window.ocrRunning ? true : running ? false : window.curTab === 'ocr';   // سجل كل صفحة مستقل
-  if (o) { OLOGS.push(r); OLOGS = OLOGS.slice(-200); } else { LOGS.push(r); LOGS = LOGS.slice(-200); }
-  logRow(r, o);
-  try { localStorage.setItem(o ? 'bt_olog' : 'bt_log', JSON.stringify(o ? OLOGS : LOGS)); } catch (e) { /* تجاهل */ }
+  const k = window.ocrRunning ? 'o' : window.pfActive ? 'p' : running ? 't' : ({ ocr: 'o', proof: 'p' }[window.curTab] || 't');   // سجل كل صفحة مستقل
+  if (k === 'o') { OLOGS.push(r); OLOGS = OLOGS.slice(-200); } else if (k === 'p') { PLOGS.push(r); PLOGS = PLOGS.slice(-200); } else { LOGS.push(r); LOGS = LOGS.slice(-200); }
+  logRow(r, k === 'o' ? true : k === 'p' ? 'p' : false);
+  try { localStorage.setItem(k === 'o' ? 'bt_olog' : k === 'p' ? 'bt_plog' : 'bt_log', JSON.stringify(k === 'o' ? OLOGS : k === 'p' ? PLOGS : LOGS)); } catch (e) { /* تجاهل */ }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -932,7 +954,7 @@ function nextPacificMidnight() {
   const next = new Date(la); next.setHours(24, 0, 0, 0);
   return Date.now() + (next - la);
 }
-function markExhausted(id) { EXH[id] = nextPacificMidnight(); saveExh(); renderModels($('modelSel').value); if (window.ocrSyncModels) window.ocrSyncModels(); }
+function markExhausted(id, C) { if (C && C.exh) { C.exh.mark(id); return; } EXH[id] = nextPacificMidnight(); saveExh(); renderModels($('modelSel').value); if (window.ocrSyncModels) window.ocrSyncModels(); }
 const chainList = () => $('chain').value.split('\n').map(x => x.trim()).filter(Boolean);
 // إعدادات الترجمة؛ صفحة التفريغ لها إعداداتها الخاصة وتمرّرها لـ callGemini
 const trCfg = () => ({ key: $('key').value.trim(), model: getModel(), think: $('think').value, maxout: parseInt($('maxout').value, 10) || 32768, temp: parseFloat($('temp').value), safe: $('safe').checked, auto: $('autoSwitch').checked, chain: chainList() });
@@ -942,9 +964,9 @@ function pickModel(sel, C) {
   C = C || trCfg();
   if (!C.auto) return sel;
   const ch = C.chain, i = ch.indexOf(sel);
-  const all = [...new Set([sel, ...(i >= 0 ? ch.slice(i + 1) : ch), ...modelIds()])];
+  const ex = C.exh ? C.exh.is : exhausted, all = [...new Set([sel, ...(i >= 0 ? ch.slice(i + 1) : ch), ...(C.ids ? C.ids() : modelIds())])];
   const full = all.filter(m => m === sel || !limitedModel(m)), weak = all.filter(m => m !== sel && limitedModel(m));
-  return [...full, ...weak].find(m => !exhausted(m)) || null;
+  return [...full, ...weak].find(m => !ex(m)) || null;
 }
 const retrySecs = (msg, data) => {
   const m = /retry in ([\d.]+)\s*s/i.exec(msg) || /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(JSON.stringify(data || {}));
@@ -1004,7 +1026,7 @@ async function callGemini(text, ctx, images, sysText, cfg) {
   if (!model) throw none();
   let body = makeBody(model);
   const switchModel = why => {
-    markExhausted(model);
+    markExhausted(model, C);
     const nx = pickModel(chosen, C);
     if (!nx) throw none();
     log(`${why} (${model}) — انتقلتُ فوراً إلى ${nx}.`, 'warn');
@@ -1154,8 +1176,7 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
   return out;
 }
-$('scan').addEventListener('click', async () => {
-  const key = $('key').value.trim(), info = $('scanInfo'), btn = $('scan');
+async function scanCore(key, info, btn, st, save, mst, after) {
   if (!key) { info.textContent = 'ألصق المفتاح أولاً.'; return; }
   btn.disabled = true;
   try {
@@ -1187,25 +1208,24 @@ $('scan').addEventListener('click', async () => {
       again.forEach((i, k) => { sts[i] = r2[k]; });
     }
     if (!sts.includes('ok')) { info.textContent = 'لم ينجح أي نموذج الآن؛ لم أغيّر القائمة. جرّب لاحقاً.'; log('لم ينجح أي نموذج في الفحص؛ تُركت القائمة كما هي.', 'warn'); return; }
-    const gone = new Set(store.gone);
-    cands.forEach((id, i) => { if (sts[i] === 'no') gone.add(id); else { gone.delete(id); mstat[id] = sts[i]; } });
-    store.gone = [...gone];
-    store.extra = [...new Set([...store.extra, ...extra])].filter(id => !gone.has(id));
-    saveStore();
+    const gone = new Set(st.gone);
+    cands.forEach((id, i) => { if (sts[i] === 'no') gone.add(id); else { gone.delete(id); mst[id] = sts[i]; } });
+    st.gone = [...gone];
+    st.extra = [...new Set([...st.extra, ...extra])].filter(id => !gone.has(id));
+    save();
     cands.forEach((id, i) => log(`${id} — ${{ ok: 'يعمل', busy: 'موجود لكن مشغول الآن', no: 'غير متاح لحسابك (حُذف)' }[sts[i]]}`, sts[i] === 'ok' ? 'ok' : sts[i] === 'no' ? 'err' : 'warn'));
-    renderModels($('modelSel').value);
-    saveSettings();
+    after();
     const c = k => sts.filter(x => x === k).length;
     info.textContent = `يعمل ${c('ok')}، مشغول ${c('busy')}، حُذف ${c('no')}.`;
   } finally { btn.disabled = false; }
-});
+}
+$('scan').addEventListener('click', () => scanCore($('key').value.trim(), $('scanInfo'), $('scan'), store, saveStore, mstat, () => { renderModels($('modelSel').value); saveSettings(); }));
 
 /* ---------- اكتشاف النماذج الجديدة تلقائياً (بدون استهلاك حصة: جلب القائمة فقط) ---------- */
-async function autoDiscover(force) {
-  const key = $('key').value.trim();
+async function discoverCore(key, tsKey, st, save, chains, after, force) {
   if (!key) return;
   try {
-    const last = +localStorage.getItem('bt_disc_ts') || 0;
+    const last = +localStorage.getItem(tsKey) || 0;
     if (!force && Date.now() - last < 6 * 3600e3) return;
     const listed = new Set(); let tok = '';
     do {
@@ -1214,18 +1234,18 @@ async function autoDiscover(force) {
       (d.models || []).forEach(m => { if ((m.supportedGenerationMethods || []).includes('generateContent')) listed.add((m.name || '').replace('models/', '')); });
       tok = d.nextPageToken || '';
     } while (tok);
-    localStorage.setItem('bt_disc_ts', String(Date.now()));
-    const known = new Set([...BASE_MODELS, ...store.extra, ...store.gone]);
+    localStorage.setItem(tsKey, String(Date.now()));
+    const known = new Set([...BASE_MODELS, ...st.extra, ...st.gone]);
     const fresh = [...listed].filter(id => !known.has(id) && modelWanted(id));
     if (!fresh.length) return;
-    store.extra = [...new Set([...store.extra, ...fresh])]; saveStore();
+    st.extra = [...new Set([...st.extra, ...fresh])]; save();
     const add = (el, fire) => { const have = el.value.split('\n').map(x => x.trim()); const miss = fresh.filter(id => !have.includes(id)); if (miss.length) { el.value = (el.value.trim() + '\n' + miss.join('\n')).trim(); fire && el.dispatchEvent(new Event('input')); } };
-    add($('chain')); saveSettings();
-    const oc = document.getElementById('ochain'); if (oc) add(oc, true);
-    renderModels($('modelSel').value);
+    chains.forEach(el => el && add(el, el.id !== 'chain'));
+    after();
     log('نماذج جديدة ظهرت في حسابك وأُضيفت إلى القائمة وآخر سلسلة الاحتياط: ' + fresh.join('، '), 'ok');
   } catch (e) { /* صامت */ }
 }
+async function autoDiscover(force) { await discoverCore($('key').value.trim(), 'bt_disc_ts', store, saveStore, [$('chain'), document.getElementById('ochain')], () => { saveSettings(); renderModels($('modelSel').value); }, force); }
 $('key').addEventListener('change', () => autoDiscover(false));
 setTimeout(() => autoDiscover(false), 1500);
 $('scanReset').addEventListener('click', () => {
@@ -2042,13 +2062,48 @@ function pfAdopt(p, ext) {   // استعادة حالة التدقيق من ال
   PF.key = fileKey; PF.srcParas = ext || null; pfAlign(); PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; $('pfList').innerHTML = '';
   Object.keys(PF.orig).forEach(i => pfRow(+i));
 }
-function pfFillOpts() {
-  const m = $('pfModel'), t = $('pfThink'), pm = m.value, pt = t.value;
-  m.innerHTML = '<option value="__same">نفس نموذج الترجمة</option>' + modelIds().map(id => `<option value="${id}">${id}</option>`).join('');
-  t.innerHTML = '<option value="__same">كما في الإعدادات</option>' + $('think').innerHTML;
-  if ([...m.options].some(o => o.value === pm)) m.value = pm; if ([...t.options].some(o => o.value === pt)) t.value = pt;
+/* ---------- اتصال التدقيق المستقل: مفتاحه ونماذجه وحصته وسجله ---------- */
+let PST = { extra: [], gone: [] }, PEXH = {};
+try { const o = JSON.parse(localStorage.getItem('bt_models_p') || 'null'); if (o) PST = { extra: o.extra || [], gone: o.gone || [] }; } catch (e) {}
+try { PEXH = JSON.parse(localStorage.getItem('bt_exh_p') || '{}'); } catch (e) {}
+const savePST = () => { try { localStorage.setItem('bt_models_p', JSON.stringify(PST)); } catch (e) {} };
+const pExhausted = id => (PEXH[id] || 0) > Date.now();
+const pMst = {};
+const pModelIds = () => [...new Set([...BASE_MODELS, ...PST.extra])].filter(id => !PST.gone.includes(id));
+function renderPModels(sel) {
+  const m = $('pmodel'), cur = sel || m.value; m.innerHTML = '';
+  pModelIds().forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = (pExhausted(id) ? '⛔ ' : pMst[id] === 'ok' ? '✓ ' : pMst[id] === 'busy' ? '⏱ ' : '') + id; m.appendChild(o); });
+  if ([...m.options].some(o => o.value === cur)) m.value = cur;
 }
-const pfCfg = () => { const C = trCfg(), m = $('pfModel').value, t = $('pfThink').value; if (m && m !== '__same') C.model = m; if (t && t !== '__same') C.think = t; return C; };
+function pMarkExhausted(id) { PEXH[id] = nextPacificMidnight(); try { localStorage.setItem('bt_exh_p', JSON.stringify(PEXH)); } catch (e) {} renderPModels(); }
+const PSET = ['pmodel', 'pthink', 'pauto', 'pchain', 'pdelay', 'pmaxout', 'ptemp', 'psafe', 'pfLevel', 'pfNotesMode', 'pfFacc', 'pfFflu', 'pfFrep', 'pfFcon', 'pfFpun', 'pfFdia', 'pfPasses', 'pfTol', 'pfExtra'];
+function psave() { try { const o = {}; PSET.forEach(id => { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); localStorage.setItem('bt_pf_set', JSON.stringify(o)); } catch (e) {} }
+function pload() {
+  try {
+    const o = JSON.parse(localStorage.getItem('bt_pf_set') || '{}');
+    PSET.forEach(id => { if (!(id in o)) return; const e = $(id); if (e.type === 'checkbox') e.checked = !!o[id]; else if (e.tagName === 'SELECT') { if ([...e.options].some(op => op.value === o[id])) e.value = o[id]; } else e.value = o[id]; });
+  } catch (e) {}
+}
+$('pchain').value = DEFAULT_CHAIN.join('\n'); renderPModels(); pload();
+PSET.forEach(id => { $(id).addEventListener('change', psave); $(id).addEventListener('input', psave); });
+$('pchainReset').addEventListener('click', () => { $('pchain').value = DEFAULT_CHAIN.join('\n'); psave(); });
+$('pexhClear').addEventListener('click', () => { PEXH = {}; try { localStorage.removeItem('bt_exh_p'); } catch (e) {} renderPModels(); $('pscanInfo').textContent = 'مُسحت علامات انتهاء الحصة.'; });
+$('peye').addEventListener('click', () => { const k = $('pkey'), show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('peye').textContent = show ? 'إخفاء' : 'إظهار'; });
+const pfKey = () => $('pkey').value.trim() || $('key').value.trim();
+const pfDiscover = force => discoverCore(pfKey(), 'bt_disc_ts_p', PST, savePST, [$('pchain')], () => { psave(); renderPModels(); }, force);
+$('pkey').addEventListener('change', () => pfDiscover(false));
+$('pscan').addEventListener('click', () => scanCore(pfKey(), $('pscanInfo'), $('pscan'), PST, savePST, pMst, () => { renderPModels(); psave(); }));
+$('pscanReset').addEventListener('click', () => { PST = { extra: [], gone: [] }; savePST(); Object.keys(pMst).forEach(k => delete pMst[k]); renderPModels(); psave(); $('pscanInfo').textContent = 'أُعيدت القائمة الأصلية.'; });
+$('plogClear').addEventListener('click', () => { PLOGS = []; $('plog').innerHTML = ''; try { localStorage.removeItem('bt_plog'); } catch (e) {} });
+$('plogCopy').addEventListener('click', async () => {
+  const txt = PLOGS.filter(r => r.t).map(r => `${r.t}  ${r.m}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('plogCopy').textContent = 'تم النسخ'; } catch (e) { $('plogCopy').textContent = 'تعذّر النسخ'; }
+  setTimeout(() => { $('plogCopy').textContent = 'نسخ'; }, 1800);
+});
+try { const prev = JSON.parse(localStorage.getItem('bt_plog') || '[]'); if (prev.length) { prev.forEach(r => logRow(r, 'p')); logRow({ c: 'sep', m: '— سجل الجلسة السابقة —' }, 'p'); PLOGS = prev; } } catch (e) {}
+setTimeout(() => pfDiscover(false), 2500);
+function pfFillOpts() { renderPModels(); }
+const pfCfg = () => ({ key: pfKey(), model: $('pmodel').value || pModelIds()[0], think: $('pthink').value, maxout: parseInt($('pmaxout').value, 10) || 32768, temp: parseFloat($('ptemp').value), safe: $('psafe').checked, auto: $('pauto').checked, chain: $('pchain').value.split('\n').map(x => x.trim()).filter(Boolean), exh: { is: pExhausted, mark: pMarkExhausted }, ids: pModelIds });
 function pfHead() {
   pfSync();
   const n = results.filter(r => r !== null).length, d = [...PF.done].filter(i => results[i] != null).length;
@@ -2177,13 +2232,13 @@ function pfFailRow(i) {
 }
 async function proofRun(auto, only) {
   if (running || window.ocrRunning || !chunks.length) return false;
-  if (!$('key').value.trim()) { $('pfStatus').textContent = 'أدخل مفتاح API أولاً.'; return false; }
+  if (!pfKey()) { $('pfStatus').textContent = 'أدخل مفتاح API للتدقيق (أو مفتاح الترجمة) أولاً.'; return false; }
   pfSync();
   const from = Math.max(1, parseInt($('pfFrom').value, 10) || 1) - 1, to = Math.min(chunks.length, parseInt($('pfTo').value, 10) || chunks.length) - 1;
   const todo = only || chunks.map((_, i) => i).filter(i => i >= from && i <= to && results[i] !== null && !PF.done.has(i));
   if (!todo.length) { $('pfStatus').textContent = 'لا توجد مقاطع تنتظر التدقيق.'; return true; }
-  running = true; stopFlag = false; keepAwake(true); $('pstart').disabled = true; $('pstop').disabled = false;
-  const delay = (parseFloat($('delay').value) || 0) * 1000, t0 = Date.now(); let n = 0, failed = 0;
+  running = true; window.pfActive = true; stopFlag = false; keepAwake(true); $('pstart').disabled = true; $('pstop').disabled = false;
+  const delay = (parseFloat($('pdelay').value) || 0) * 1000, t0 = Date.now(); let n = 0, failed = 0;
   log(`بدء تدقيق الترجمة — ${todo.length} مقطعاً.`);
   try {
     for (const i of todo) {
@@ -2202,7 +2257,7 @@ async function proofRun(auto, only) {
     if (e instanceof Stopped) { $('pfStatus').textContent = 'أُوقف التدقيق. اضغط ابدأ للمتابعة.'; log('أُوقف التدقيق.', 'warn'); }
     else { $('pfStatus').textContent = 'توقف بسبب خطأ: ' + (e.message || e); log(e.message, 'err'); }
     return false;
-  } finally { running = false; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('pstop').disabled = true; $('pfEta').textContent = ''; pfHead(); }
+  } finally { running = false; window.pfActive = pqRunning; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('pstop').disabled = true; $('pfEta').textContent = ''; pfHead(); }
 }
 
 /* ---------- تدقيق من ملفات: أصل + ترجمة لعدة كتب ---------- */
@@ -2271,10 +2326,10 @@ $('pqClear').addEventListener('click', () => { if (pqRunning) return; pq.forEach
 $('pqStop').addEventListener('click', () => { pqStopFlag = true; stopFlag = true; $('pqStop').disabled = true; });
 $('pqStart').addEventListener('click', async () => {
   if (pqRunning || running || window.ocrRunning || window.bookQueueRunning) return;
-  if (!$('key').value.trim()) { $('pqStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  if (!pfKey()) { $('pqStatus').textContent = 'أدخل مفتاح API للتدقيق (أو مفتاح الترجمة) أولاً.'; return; }
   const todo = pq.filter(x => x.src && x.tr && !x.url);
   if (!todo.length) { $('pqStatus').textContent = 'لا توجد أزواج جاهزة (يلزم الأصل والترجمة معاً).'; return; }
-  pqRunning = true; pqStopFlag = false; window.bookQueueRunning = true; $('pqStart').disabled = true; $('pqStop').disabled = false; keepAwake(true); pqRender();
+  pqRunning = true; window.pfActive = true; pqStopFlag = false; window.bookQueueRunning = true; $('pqStart').disabled = true; $('pqStop').disabled = false; keepAwake(true); pqRender();
   let done = 0;
   try {
     for (const it of todo) {
@@ -2295,7 +2350,7 @@ $('pqStart').addEventListener('click', async () => {
     }
     $('pqStatus').textContent = pqStopFlag ? 'أُوقفت القائمة.' : `انتهت القائمة: ${pq.filter(x => x.url).length} ملفاً جاهزاً للتنزيل.`;
   } catch (e) { $('pqStatus').textContent = 'توقفت القائمة بسبب خطأ: ' + (e.message || e); }
-  finally { pqRunning = false; window.bookQueueRunning = false; keepAwake(false); $('pqStart').disabled = false; $('pqStop').disabled = true; pqRender(); pfHead(); }
+  finally { pqRunning = false; window.pfActive = false; window.bookQueueRunning = false; keepAwake(false); $('pqStart').disabled = false; $('pqStop').disabled = true; pqRender(); pfHead(); }
 });
 $('pstart').addEventListener('click', () => proofRun(false));
 $('pstop').addEventListener('click', () => { stopFlag = true; $('pstop').disabled = true; });
@@ -2305,7 +2360,7 @@ $('tabProof').addEventListener('click', () => {
   ['viewTr', 'viewOcr', 'viewProof'].forEach(v => $(v).hidden = v !== 'viewProof');
   ['dockTr', 'dockOcr', 'dockProof'].forEach(d => $(d).hidden = d !== 'dockProof');
   ['tabTr', 'tabOcr', 'tabProof'].forEach(t => $(t).classList.toggle('on', t === 'tabProof'));
-  pfFillOpts(); pfHead(); window.scrollTo(0, 0);
+  window.curTab = 'proof'; pfFillOpts(); pfHead(); window.scrollTo(0, 0);
 });
 ['tabTr', 'tabOcr'].forEach(id => $(id).addEventListener('click', () => { $('viewProof').hidden = true; $('dockProof').hidden = true; $('tabProof').classList.remove('on'); }));
 
