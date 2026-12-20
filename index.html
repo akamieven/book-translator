@@ -139,7 +139,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .qitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
 .qitem b{font-size:.92rem;overflow-wrap:anywhere}
 .qitem small{color:var(--mut);font-size:.8rem}
-.qitem button{grid-column:2;grid-row:1/3;min-height:36px;padding:5px 10px;font-size:.84rem}
+.qitem>button{grid-column:2;grid-row:1/3;min-height:36px;padding:5px 10px;font-size:.84rem}
+.qtitle{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
+.qtitle input{min-height:38px;padding:6px 10px;font-size:15px;flex:1;min-width:0}
+.qtitle button{flex:none;min-height:38px;padding:4px 12px;font-size:.84rem}
 .queuebuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .queuebuttons button{flex:1;min-width:110px}
 .queueempty{color:var(--mut);font-size:.85rem;text-align:center;padding:8px}
@@ -184,8 +187,9 @@ h1{font-size:2.3rem}
     <label class="drop" for="queueFiles" style="margin-top:10px"><b>اختر عدة كتب لإضافتها إلى القائمة</b><span>docx · epub · txt · md</span></label>
     <input type="file" id="queueFiles" accept=".docx,.epub,.txt,.md" multiple hidden>
     <label><input type="checkbox" id="queueAutoPrep" checked> لكل كتاب: استخرج مسرداً تلقائياً، واقرأ الكتاب وأنشئ دليل المترجم قبل الترجمة</label>
+    <label><input type="checkbox" id="queueAutoTitle" checked> ترجم اسم كل كتاب تلقائياً عند إضافته (ويمكنك تعديل أي اسم بنفسك)</label>
     <div class="hint">تُعالَج الكتب بالتتابع، ويُنشأ ملف DOCX مستقل لكل كتاب. إعداد المسرد والدليل اختياري ويمكن إيقافه من المربع أعلاه.</div>
-    <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
+    <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueNames">ترجمة الأسماء</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
     <div class="hint" id="queueStatus">لم تُضف كتب بعد.</div>
     <div class="queuelist" id="queueList"><div class="queueempty">ستظهر الكتب هنا.</div></div>
   </div>
@@ -1482,10 +1486,17 @@ const trQueue = [];
 let trQueueRunning = false, trQueueStop = false, trQueueId = 0, queueAutoMode = false;
 try { const saved = localStorage.getItem('bt_queue_auto_prep'); if (saved !== null) $('queueAutoPrep').checked = saved === '1'; } catch (e) {}
 $('queueAutoPrep').addEventListener('change', () => { try { localStorage.setItem('bt_queue_auto_prep', $('queueAutoPrep').checked ? '1' : '0'); } catch (e) {} });
+try { const sv = localStorage.getItem('bt_queue_auto_title'); if (sv !== null) $('queueAutoTitle').checked = sv === '1'; } catch (e) {}
+$('queueAutoTitle').addEventListener('change', () => { try { localStorage.setItem('bt_queue_auto_title', $('queueAutoTitle').checked ? '1' : '0'); } catch (e) {} });
+$('queueNames').addEventListener('click', () => { trQueue.forEach(x => { if (!x.title && !x.url) x.titleTried = false; }); translateQueueTitles(); });
 const qWait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function queueDownload(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+const rawTitle = item => item.file.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
 function renderTrQueue() {
-  const box = $('queueList'); box.innerHTML = '';
+  const box = $('queueList');
+  const ae = document.activeElement, keepId = ae && ae.dataset ? ae.dataset.qid : null;
+  const selS = keepId ? ae.selectionStart : 0, selE = keepId ? ae.selectionEnd : 0;
+  box.innerHTML = '';
   if (!trQueue.length) { box.innerHTML = '<div class="queueempty">ستظهر الكتب هنا.</div>'; return; }
   trQueue.forEach(item => {
     const row = document.createElement('div'); row.className = 'qitem';
@@ -1494,8 +1505,46 @@ function renderTrQueue() {
     const action = document.createElement('button'); action.type = 'button'; action.className = item.url ? '' : 'sec';
     action.textContent = item.url ? 'تنزيل DOCX' : (trQueueRunning ? 'قيد المعالجة' : 'بانتظار الدور'); action.disabled = !item.url;
     action.addEventListener('click', () => item.url && queueDownload(item.url, item.outputName));
-    row.append(name, state, action); box.appendChild(row);
+    const tw = document.createElement('div'); tw.className = 'qtitle';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.dataset.qid = item.id;
+    inp.value = item.title || ''; inp.placeholder = item.titleBusy ? 'جارٍ ترجمة الاسم…' : 'الاسم العربي (اختياري)';
+    inp.setAttribute('aria-label', 'اسم ملف docx للكتاب ' + item.file.name);
+    inp.addEventListener('input', () => {
+      item.title = inp.value; item.titleTried = true;
+      if (item.url && safeName(item.title)) item.outputName = safeName(item.title) + '.docx';
+    });
+    const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'sec'; tb.textContent = 'ترجمة الاسم'; tb.disabled = !!item.titleBusy;
+    tb.addEventListener('click', () => translateQueueTitle(item, true));
+    tw.append(inp, tb);
+    row.append(name, state, tw, action); box.appendChild(row);
+    if (keepId && String(item.id) === keepId) { inp.focus(); try { inp.setSelectionRange(selS, selE); } catch (e) {} }
   });
+}
+/* ترجمة اسم كتاب واحد من القائمة */
+let titleBusyP = Promise.resolve();
+async function translateQueueTitle(item, force) {
+  if (item.titleBusy || item.url) return;
+  if (!force && (item.title || item.titleTried)) return;
+  if (running || window.ocrRunning || (trQueueRunning && force)) { $('queueStatus').textContent = 'انتظر انتهاء العملية الجارية ثم أعد المحاولة.'; return; }
+  if (!$('key').value.trim()) { if (force) $('queueStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  const lang = $('lang').value.trim() || 'العربية الفصحى';
+  item.titleBusy = true; item.titleTried = true; renderTrQueue();
+  sysOverride = `Translate the given book title (taken from a file name) into ${lang}. Output ONLY the translated title on a single line, with no quotes or commentary.` +
+    (/عرب|arab/i.test(lang) ? ' Use the established Arabic title if the book is known, otherwise an elegant fusha title.' : '');
+  maxTries = 3; stopFlag = false;
+  try {
+    const r = await callLLM(rawTitle(item), null);
+    if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
+    const t = safeName(r.text.split('\n')[0].replace(/^["«»'\s]+|["«»'\s]+$/g, ''));
+    if (t && (force || !item.title)) item.title = t;
+  } catch (e) { item.note = 'تعذّرت ترجمة الاسم'; }
+  finally { sysOverride = null; maxTries = Infinity; item.titleBusy = false; renderTrQueue(); }
+}
+function translateQueueTitles() {
+  titleBusyP = titleBusyP.then(async () => {
+    for (const it of trQueue.slice()) { if (running || trQueueRunning || window.ocrRunning) break; await translateQueueTitle(it, false); }
+  }).catch(() => {});
+  return titleBusyP;
 }
 function addTrQueueFiles(files) {
   const known = new Set(trQueue.map(x => x.file.name + ':' + x.file.size + ':' + x.file.lastModified));
@@ -1506,6 +1555,7 @@ function addTrQueueFiles(files) {
     known.add(key); trQueue.push({ id: ++trQueueId, file, status: 'في الانتظار', note: '', url: '', outputName: '' });
   });
   renderTrQueue(); $('queueStatus').textContent = `${trQueue.length} كتاب في القائمة.`;
+  if ($('queueAutoTitle').checked) translateQueueTitles();
 }
 $('queueAdd').addEventListener('click', () => { const inp = $('queueFiles'); addTrQueueFiles(inp.files); inp.value = ''; $('queueAdd').textContent = 'إضافة إلى القائمة'; });
 $('queueFiles').addEventListener('change', e => { $('queueAdd').textContent = e.target.files.length ? `إضافة ${e.target.files.length} كتاب` : 'إضافة إلى القائمة'; });
@@ -1548,6 +1598,8 @@ $('queueStart').addEventListener('click', async () => {
   try {
     for (const item of pending) {
       if (trQueueStop) break;
+      await titleBusyP;
+      if (!item.title && $('queueAutoTitle').checked && !item.titleTried) await translateQueueTitle(item, false);
       item.status = 'جارٍ قراءة الكتاب'; item.note = ''; renderTrQueue();
       const ok = await loadTranslationBook(item.file);
       if (!ok) { item.status = 'فشل'; item.note = 'تعذّرت قراءة الملف'; renderTrQueue(); continue; }
@@ -1573,7 +1625,7 @@ $('queueStart').addEventListener('click', async () => {
       }
       item.status = 'إنشاء ملف DOCX'; renderTrQueue();
       const blob = await buildTranslationDocxBlob();
-      item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
+      $('outName').value = safeName(item.title) || ''; item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
       renderTrQueue(); $('queueStatus').textContent = `اكتمل ${done} من ${trQueue.length} كتاب في هذه الجولة. الانتقال تلقائياً إلى الكتاب التالي…`;
     }
   } catch (err) {
