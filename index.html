@@ -451,9 +451,9 @@ h1{font-size:2.3rem}
 <div class="colA">
   <section class="card c-book"><h2>تدقيق الترجمة</h2>
     <div class="hint" id="pfBook" style="margin:0 0 6px">لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب»، أو ارفع الأصل والترجمة من البطاقة أدناه.</div>
-    <div class="hint">يُرسَل كل مقطع مترجَم مع أصله، فتُصحَّح الأخطاء والأسماء، وتُزال الركاكة والتكرار والآلية، وتُراجَع الشروحات: يُحذف غير اللازم والحارق، ويُضاف الناقص بحذر.</div>
+    <div class="hint">يمرّ كل مقطع بمرحلتين: (1) مقابلة بالأصل جملةً جملة لتصحيح المعنى والأسماء والركاكة، (2) قراءة لغوية وحدها بلا أصل تلتقط الأخطاء الإملائية والكلمات الخاطئة والنحو. وتُراجَع الشروحات: يُحذف الزائد وما شرحه النص نفسه والحارق وما فيه تفصيل غير موثوق، ولا يُضاف إلا ما يخص مراجع واقعية.</div>
     <label for="pfLevel">درجة التدقيق</label>
-    <select id="pfLevel"><option value="light">خفيف: تصحيح الأخطاء فقط</option><option value="mid" selected>متوسط: أخطاء وركاكة وتكرار</option><option value="deep">عميق: إعادة صياغة كل ما يبدو مترجَماً</option></select>
+    <select id="pfLevel"><option value="light">خفيف: تصحيح الأخطاء فقط</option><option value="mid">متوسط: أخطاء وركاكة وتكرار</option><option value="deep" selected>عميق: إعادة صياغة كل ما يبدو مترجَماً</option></select>
     <label for="pfNotesMode">الشروحات</label>
     <select id="pfNotesMode"><option value="full" selected>مراجعة كاملة: حذف الحارق وغير اللازم وإضافة الناقص</option><option value="remove">حذف الحارق وغير اللازم فقط</option><option value="keep">إبقاء الشروحات كما هي</option></select>
     <details class="grp"><summary>إعدادات متقدمة</summary>
@@ -465,7 +465,7 @@ h1{font-size:2.3rem}
       <label><input type="checkbox" id="pfFpun" checked> الإملاء والنحو وعلامات الترقيم</label>
       <label><input type="checkbox" id="pfFdia" checked> طبيعية الحوار</label>
       <div class="row"><div><label for="pfFrom">من المقطع</label><input type="number" id="pfFrom" min="1" placeholder="1"></div><div><label for="pfTo">إلى المقطع</label><input type="number" id="pfTo" min="1" placeholder="الأخير"></div></div>
-      <div class="row"><div><label for="pfPasses">عدد مرات التمرير</label><select id="pfPasses"><option value="1" selected>مرة واحدة</option><option value="2">مرتان (أدق وأبطأ)</option></select></div>
+      <div class="row"><div><label for="pfPasses">عدد مرات التمرير</label><select id="pfPasses"><option value="1">مرة واحدة (مطابقة الأصل فقط)</option><option value="2" selected>مرتان: مطابقة الأصل ثم قراءة لغوية وحدها (موصى به)</option></select></div>
       <div><label for="pfTol">تحمّل تغيّر الطول</label><select id="pfTol"><option value="0.15">ضيّق (±15%)</option><option value="0.3" selected>معتدل (±30%)</option><option value="0.5">واسع (±50%)</option></select></div></div>
       <label for="pfExtra">تعليمات إضافية للتدقيق</label>
       <textarea id="pfExtra" placeholder="مثال: لا تغيّر ألقاب النبلاء، وأبقِ أسلوب السرد بصيغة الماضي."></textarea>
@@ -478,7 +478,7 @@ h1{font-size:2.3rem}
     <div class="keyrow"><input type="password" id="pkey" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="peye">إظهار</button></div>
     <div class="hint">يبقى في متصفحك فقط ولا يُحفظ.</div>
     <div class="row"><div><label for="pmodel">النموذج</label><select id="pmodel"></select></div>
-    <div><label for="pthink">مستوى التفكير</label><select id="pthink"><option value="low" selected>منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select></div></div>
+    <div><label for="pthink">مستوى التفكير</label><select id="pthink"><option value="low">منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high" selected>عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select></div></div>
     <div class="btns" style="margin-top:10px"><button type="button" class="sec" id="pscan" style="flex:1;margin:0">فحص النماذج المتاحة لمفتاحي</button><button type="button" class="sec" id="pscanReset">استعادة القائمة</button></div>
     <div class="hint" id="pscanInfo">✓ يعمل الآن · ⏱ مشغول مؤقتاً · ⛔ انتهت حصته اليوم.</div>
     <label><input type="checkbox" id="pauto" checked> عند انتهاء الحصة اليومية لنموذج، انتقل فوراً إلى النموذج التالي</label>
@@ -2085,6 +2085,7 @@ function pload() {
   } catch (e) {}
 }
 $('pchain').value = DEFAULT_CHAIN.join('\n'); renderPModels(); pload();
+try { if (!localStorage.getItem('bt_pf_v2')) { $('pfLevel').value = 'deep'; $('pfPasses').value = '2'; $('pthink').value = 'high'; localStorage.setItem('bt_pf_v2', '1'); psave(); } } catch (e) {}
 PSET.forEach(id => { $(id).addEventListener('change', psave); $(id).addEventListener('input', psave); });
 $('pchainReset').addEventListener('click', () => { $('pchain').value = DEFAULT_CHAIN.join('\n'); psave(); });
 $('pexhClear').addEventListener('click', () => { PEXH = {}; try { localStorage.removeItem('bt_exh_p'); } catch (e) {} renderPModels(); $('pscanInfo').textContent = 'مُسحت علامات انتهاء الحصة.'; });
@@ -2116,17 +2117,18 @@ function proofSys(i) {
   const lvl = { light: 'Light touch: fix only real errors (mistranslation, omission, wrong name, gender, number, grammar, typos) and glaring awkwardness; otherwise keep the wording.',
     mid: 'Balanced: fix all errors AND rewrite stiff, calque-like, mechanical or repetitive phrasing so it reads as natural, elegant prose; keep sentence structure where it already works.',
     deep: 'Deep: fix all errors AND recast any sentence that still sounds translated or machine-made; vary openings and connectors, remove repetition, so it reads as if originally written in the target language. Never change the meaning.' }[$('pfLevel').value];
-  const duty = [['pfFacc', "Compare the translation with the source sentence by sentence. Fix mistranslations, omissions, additions, wrong names, gender, number, tense and pronouns. If any part was left untranslated, translate it."],
+  const duty = [['pfFacc', "Compare the translation with the source sentence by sentence. Fix mistranslations, omissions, additions, wrong names, gender, number, tense and pronouns. Check who does what to whom or to which object (for example which noun a pronoun or the word ours/theirs refers to, which item is swallowed, thrown or held), and check physical details and numbers. If any part was left untranslated, translate it."],
     ['pfFflu', 'Remove stiffness: word-by-word phrasing, foreign-sounding structures, robotic or mechanical wording. The result must be fluent, natural and clear.'],
     ['pfFrep', 'Remove needless repetition of words, phrases and sentence patterns, and empty filler; vary openings and connectors.'],
-    ['pfFcon', 'Keep names and terms consistent with the glossary and the rest of the book.'],
-    ['pfFpun', 'Fix spelling, grammar and punctuation (Arabic ، ؛ ؟ and «» for quotations).'],
+    ['pfFcon', 'Keep names and terms consistent with the glossary and the rest of the book. If the same name or term appears in two different forms (for example one transliterated and one translated), unify it to one form, preferring the glossary, then the transliterated form for names of people, animals and places.'],
+    ['pfFpun', 'Proofread every single word: fix misspellings and typos (including wrong hamza, ta marbuta and alif maqsura, and letters swapped or dropped); any word that is not a real word in the target language; any real word used in a wrong sense for the context; case endings, agreement and verb forms; and punctuation (Arabic ، ؛ ؟ and «» for quotations).'],
     ['pfFdia', 'Make dialogue sound natural for each speaker while keeping the quotation formatting.']].filter(([id]) => $(id).checked).map(([, t]) => '- ' + t).join('\n');
   let s = `You are a senior literary editor and proofreader of ${lang}. You receive the SOURCE passage of a book and its current TRANSLATION into ${lang}. Return the corrected final translation.
 Editing duties (do ONLY these; leave everything else untouched):
 ${duty || '- Make no changes except where the translation is plainly wrong.'}
 - Level: ${lvl}
 ${PF.srcOf ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas.
+- Before answering, silently run this checklist on EVERY sentence: (1) does it say exactly what the source says; (2) is every word of the translation a real, correctly spelled word used in its right sense; (3) are grammar, case endings and verb forms correct; (4) is every name and term written one single way; (5) does it read as natural, fluent writing. Do not skim: typos and wrong words are the most common errors left behind.
 Format rules: output ONLY the corrected translation. Keep exactly the same number of paragraphs, separated by one blank line. Lines starting with '#', '##' or '###' are headings: keep their prefix. Never output the SOURCE, labels or comments.`;
   if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
   const gl = $('gloss').value.trim(); if (gl) s += `\n\nMandatory glossary ("source = translation"):\n${gl}`;
@@ -2139,10 +2141,22 @@ Format rules: output ONLY the corrected translation. Keep exactly the same numbe
     const dens = { low: 'at most 2 markers per passage', mid: 'at most about 5 markers per passage', high: 'up to about 10 markers per passage' }[$('ndens').value] || 'at most about 5 markers per passage';
     const done = [...new Set(collectNotes(i).map(x => x.term).filter(Boolean))].slice(-150).join('، ');
     s += `\n\nExplanation markers use the format {{term|explanation}} placed right after the word. Review every existing marker:
-- DELETE a marker completely (braces included) if it explains a common or obvious word, restates the word with a synonym, repeats a term explained earlier, runs longer than one short sentence, or contains a SPOILER: any event, identity, relationship, motive or outcome that the reader cannot know yet at this point of the story.
-- KEEP the useful ones, fixing their wording if poor.
-${nm === 'full' ? `- ADD a marker only for a rare, archaic, technical, invented, foreign or cultural term that truly needs one and has none (${dens}, one short spoiler-free sentence, never the same term twice).` : '- Do NOT add any new marker.'}` + (done ? `\nAlready explained elsewhere (never mark again): ${done}` : '');
+- DELETE a marker completely (braces included) if ANY of these holds: it explains a common or obvious word; it restates the word with a synonym; the story text itself already explains that term in this passage or a nearby sentence (this is always true for creatures, plants, objects and places that the author invented and then describes); its explanation contains any detail that is not in the source or that you are not sure is true (never invent facts); it repeats a term explained earlier; it runs longer than one short sentence; or it contains a SPOILER: any event, identity, relationship, motive or outcome that the reader cannot know yet at this point of the story.
+- KEEP only the useful ones, fixing wording and accuracy if poor. A marker belongs at the FIRST appearance of its term: if it sits at a later appearance, move it to the first one or delete it.
+${nm === 'full' ? `- ADD a marker only for a real-world reference that an average reader may not know (a historical figure, book, play, myth, real place, brand, institution, scientific or military term) and that has none, at its FIRST appearance. NEVER add markers for terms the author invented. (${dens}, one short spoiler-free factual sentence, never the same term twice).` : '- Do NOT add any new marker.'}` + (done ? `\nAlready explained elsewhere (never mark again): ${done}` : '');
   } else s += '\n\nKeep every existing {{term|explanation}} marker exactly as it is, in place, and add no new ones.';
+  return s;
+}
+function proofSysLang() {
+  const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
+  let s = `You are a meticulous ${lang} copy-editor doing a final LANGUAGE-ONLY read of a translated literary text. You receive only the text, with no source. Return it corrected.
+Do ONLY this: read every sentence slowly and fix (1) misspelled words and typos, including wrong hamza, ta marbuta and alif maqsura, and letters swapped or dropped; (2) words that are not real ${lang} words, and real words used in the wrong sense for the context; (3) grammar: case endings, agreement of gender and number, verb forms, prepositions; (4) broken or ungrammatical sentences, dangling clauses and phrasing no native writer would use; (5) names or terms written in two different ways (unify them to one); (6) punctuation and quotation marks.
+Do NOT rewrite sentences that already read well. Do NOT change the meaning, add or remove content, or restyle. Never summarize, censor or moralize.
+Keep every {{term|explanation}} marker exactly as it is, in place, braces included, and keep the '#' prefix of headings.
+Format rules: output ONLY the corrected text. Keep exactly the same number of paragraphs, separated by one blank line. Never output labels or comments.`;
+  if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
+  const gl = $('gloss').value.trim(); if (gl) s += `\n\nMandatory glossary ("source = translation"):\n${gl}`;
+  const px = $('pfExtra').value.trim(); if (px) s += `\n\nAdditional proofreading instructions from the user:\n- ${px}`;
   return s;
 }
 async function proofChunk(i, base) {
@@ -2151,10 +2165,10 @@ async function proofChunk(i, base) {
   const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
   curChunk = i;
   for (let p = 0; p < passes; p++) {
-    const user = (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${cur}`;
+    const lang2 = p > 0, user = lang2 ? `[TEXT]\n${cur}` : (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${cur}`;
     let ok = null;
     for (let a = 0; a < 2 && !ok; a++) {
-      const r = await callGemini(user, null, null, proofSys(i) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
+      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i)) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
       if (r.status !== 'ok') { if (a) return p ? { text: cur } : { err: r.reason }; continue; }
       const out = r.text.trim(), la = pfStrip(cur).length, lb = pfStrip(out).length;
       if (pfParas(out) === pfParas(cur) && lb >= la * (1 - tol) && lb <= la * (1 + tol)) ok = out;
