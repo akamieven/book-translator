@@ -449,7 +449,7 @@ h1{font-size:2.3rem}
 <main class="layout" id="viewProof" hidden>
 <div class="colA">
   <section class="card c-book"><h2>تدقيق الترجمة</h2>
-    <div class="hint" id="pfBook" style="margin:0 0 6px">لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب» ثم عد إلى هنا.</div>
+    <div class="hint" id="pfBook" style="margin:0 0 6px">لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب»، أو ارفع الأصل والترجمة من البطاقة أدناه.</div>
     <div class="hint">يُرسَل كل مقطع مترجَم مع أصله، فتُصحَّح الأخطاء والأسماء، وتُزال الركاكة والتكرار والآلية، وتُراجَع الشروحات: يُحذف غير اللازم والحارق، ويُضاف الناقص بحذر.</div>
     <label for="pfLevel">درجة التدقيق</label>
     <select id="pfLevel"><option value="light">خفيف: تصحيح الأخطاء فقط</option><option value="mid" selected>متوسط: أخطاء وركاكة وتكرار</option><option value="deep">عميق: إعادة صياغة كل ما يبدو مترجَماً</option></select>
@@ -471,6 +471,17 @@ h1{font-size:2.3rem}
       <textarea id="pfExtra" placeholder="مثال: لا تغيّر ألقاب النبلاء، وأبقِ أسلوب السرد بصيغة الماضي."></textarea>
     </details>
     <div class="btns"><button type="button" class="sec" id="pfReset">إعادة تدقيق كل المقاطع</button></div>
+  </section>
+  <section class="card c-set"><h2>تدقيق من ملفات (أصل + ترجمة)</h2>
+    <div class="hint" style="margin:0 0 10px">لا يلزم أن يكون الكتاب مما ترجمتَه هنا. ارفع الأصل والترجمة (يُقابَل كل مقطع من الترجمة بالجزء المناظر من الأصل)، ويُزاوَج الملفان بحسب ترتيب الرفع، ويمكنك تغيير أي ملف في صفه.</div>
+    <div class="row">
+      <label class="drop" for="pqSrc" style="margin:0"><b>رفع الأصل</b><span>docx · epub · txt · md</span></label>
+      <label class="drop" for="pqTr" style="margin:0"><b>رفع الترجمة</b><span>docx · epub · txt · md</span></label>
+    </div>
+    <input type="file" id="pqSrc" accept=".docx,.epub,.txt,.md" multiple hidden><input type="file" id="pqTr" accept=".docx,.epub,.txt,.md" multiple hidden>
+    <div class="queuelist" id="pqList"><div class="queueempty">لم تُرفع ملفات بعد.</div></div>
+    <div class="queuebuttons"><button type="button" id="pqStart">ابدأ تدقيق القائمة</button><button type="button" class="sec" id="pqStop" disabled>إيقاف</button><button type="button" class="sec" id="pqClear">مسح القائمة</button></div>
+    <div class="hint" id="pqStatus">يُنشأ ملف DOCX مدقَّق لكل كتاب، وتظهر تعديلاته في قائمة «التعديلات».</div>
   </section>
   <section class="card c-notes"><h2>التعديلات</h2><div class="hint" id="pfInfo" style="margin:0 0 8px">ستظهر هنا المقاطع التي عُدّلت، ويمكنك مقارنتها بالأصل أو التراجع عن أي منها.</div><div id="pfList"></div></section>
 </div>
@@ -1264,7 +1275,7 @@ const DB = (() => {
   return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
 })();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-const metaOf = (key, v, bytes) => ({ name: v.name || key.split(':').slice(1, -1).join(':'), total: (v.results || []).length, done: (v.results || []).filter(r => r !== null).length, proofDone: ((v.proof && v.proof.done) || []).length, bytes: bytes || (v.results || []).reduce((a, r) => a + (r ? r.length * 2 : 0), 0), updated: v.updated || Date.now() });
+const metaOf = (key, v, bytes) => ({ ext: !!v.ext, name: v.name || key.split(':').slice(1, -1).join(':'), total: (v.results || []).length, done: (v.results || []).filter(r => r !== null).length, proofDone: ((v.proof && v.proof.done) || []).length, bytes: bytes || (v.results || []).reduce((a, r) => a + (r ? r.length * 2 : 0), 0), updated: v.updated || Date.now() });
 (async () => {   // ترحيل ما حُفظ سابقاً في localStorage إلى IndexedDB لتحرير المساحة
   try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || !k.startsWith('bt_prog:')) continue;
     try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.results)) { v.updated = Date.now(); await DB.set(k, v); await DB.set('meta:' + k, metaOf(k, v)); } localStorage.removeItem(k); } catch (e) {} } } catch (e) {}
@@ -1272,7 +1283,7 @@ const metaOf = (key, v, bytes) => ({ name: v.name || key.split(':').slice(1, -1)
 let spTimer = null;
 async function flushProgress() {
   if (!fileKey || !chunks.length) return;
-  const rec = { max: chunks.maxUsed, results, failed: failedParas, name: $('fileName').textContent || baseName, updated: Date.now(), proof: { done: [...PF.done], orig: PF.orig } };
+  const rec = { max: chunks.maxUsed, results, failed: failedParas, name: $('fileName').textContent || baseName, updated: Date.now(), proof: { done: [...PF.done], orig: PF.orig }, ext: PF.srcParas || null };
   try { await DB.set(fileKey, rec); await DB.set('meta:' + fileKey, metaOf(fileKey, rec)); }
   catch (e) { if (!saveWarned) { saveWarned = true; log('تعذّر حفظ التقدم في مخزن المتصفح (قد تكون المساحة ممتلئة)؛ افتح «المكتبة» لتفريغ كتب قديمة أو نزّل ملف الاستكمال.', 'warn'); } }
 }
@@ -1287,7 +1298,7 @@ function applyProgress(sv) {
   chunks = c; chunks.maxUsed = sv.max; results = sv.results; failedParas = sv.failed || 0;
   $('chunk').value = sv.max;
   setProgress(n, chunks.length);
-  $('dlDocx').disabled = false; pfAdopt(sv.proof);
+  $('dlDocx').disabled = false; pfAdopt(sv.proof, sv.ext);
   $('status').textContent = `استُعيد تقدم محفوظ (${n} من ${chunks.length}). اضغط ابدأ للمتابعة.`;
   log(`استُعيد التقدم: ${n}/${chunks.length}.`);
   return true;
@@ -1312,7 +1323,7 @@ $('saveProg').addEventListener('click', () => {
   const st = {};
   SAVED.forEach(id => { const el = $(id); st[id] = el.type === 'checkbox' ? el.checked : el.value; });
   st.guide = $('guide').value;
-  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st, proof: { done: [...PF.done], orig: PF.orig } })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st, proof: { done: [...PF.done], orig: PF.orig }, ext: PF.srcParas || null })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = (baseName || 'book') + '-progress.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -1990,12 +2001,12 @@ const pfParas = t => t.split(/\n\s*\n/).filter(x => x.trim()).length;
 const pfMarks = t => (t.match(/\{\{/g) || []).length;
 function pfSync() {
   if (PF.key === fileKey) return;
-  PF.key = fileKey; PF.orig = {}; PF.fail = {}; $('pfList').innerHTML = '';
+  PF.key = fileKey; PF.orig = {}; PF.fail = {}; PF.srcParas = null; PF.srcOf = null; $('pfList').innerHTML = '';
   PF.done = new Set();
 }
 const pfSave = () => saveProgress();
-function pfAdopt(p) {   // استعادة حالة التدقيق من التخزين أو من ملف الاستكمال
-  PF.key = fileKey; PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; $('pfList').innerHTML = '';
+function pfAdopt(p, ext) {   // استعادة حالة التدقيق من التخزين أو من ملف الاستكمال
+  PF.key = fileKey; PF.srcParas = ext || null; pfAlign(); PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; $('pfList').innerHTML = '';
   Object.keys(PF.orig).forEach(i => pfRow(+i));
 }
 function pfFillOpts() {
@@ -2008,7 +2019,7 @@ const pfCfg = () => { const C = trCfg(), m = $('pfModel').value, t = $('pfThink'
 function pfHead() {
   pfSync();
   const n = results.filter(r => r !== null).length, d = [...PF.done].filter(i => results[i] != null).length;
-  $('pfBook').textContent = chunks.length ? `${baseName}: ${n} مقطعاً مترجماً من ${chunks.length}، دُقّق منها ${d}.` : 'لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب» ثم عد إلى هنا.';
+  $('pfBook').textContent = chunks.length ? `${baseName}: ${n} مقطعاً مترجماً من ${chunks.length}، دُقّق منها ${d}.` : 'لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب»، أو ارفع الأصل والترجمة من البطاقة أدناه.';
   const pct = n ? Math.round(d / n * 100) : 0; $('pfPct').textContent = pct + '%'; $('pfFill').style.width = pct + '%'; $('pdockFill').style.width = pct + '%';
   $('pstart').disabled = !n || running; $('pfDl').disabled = !n;
 }
@@ -2027,7 +2038,7 @@ function proofSys(i) {
 Editing duties (do ONLY these; leave everything else untouched):
 ${duty || '- Make no changes except where the translation is plainly wrong.'}
 - Level: ${lvl}
-- Never summarize, censor, moralize or add ideas.
+${PF.srcOf ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas.
 Format rules: output ONLY the corrected translation. Keep exactly the same number of paragraphs, separated by one blank line. Lines starting with '#', '##' or '###' are headings: keep their prefix. Never output the SOURCE, labels or comments.`;
   if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
   const gl = $('gloss').value.trim(); if (gl) s += `\n\nMandatory glossary ("source = translation"):\n${gl}`;
@@ -2047,7 +2058,7 @@ ${nm === 'full' ? `- ADD a marker only for a rare, archaic, technical, invented,
   return s;
 }
 async function proofChunk(i, base) {
-  const src = chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
+  const src = PF.srcOf ? PF.srcOf[i] : chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
   let cur = base != null ? base : results[i];
   const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
   curChunk = i;
@@ -2143,7 +2154,7 @@ async function proofRun(auto, only) {
   log(`بدء تدقيق الترجمة — ${todo.length} مقطعاً.`);
   try {
     for (const i of todo) {
-      if (stopFlag || trQueueStop) throw new Stopped();
+      if (stopFlag || trQueueStop || pqStopFlag) throw new Stopped();
       $('pfStatus').textContent = `تدقيق المقطع ${i + 1} من ${chunks.length}`;
       if (n && delay) await sleep(delay);
       const r = await proofChunk(i, only && PF.orig[i] != null ? PF.orig[i] : undefined);
@@ -2160,6 +2171,99 @@ async function proofRun(auto, only) {
     return false;
   } finally { running = false; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('pstop').disabled = true; $('pfEta').textContent = ''; pfHead(); }
 }
+
+/* ---------- تدقيق من ملفات: أصل + ترجمة لعدة كتب ---------- */
+let pqStopFlag = false, pqRunning = false, pqId = 0;
+const pq = [];
+PF.srcParas = null; PF.srcOf = null;
+const pqCum = arr => { let c = 0; return [0, ...arr.map(x => (c += x.length + 2))]; };
+const pqIdx = (cum, pos) => { let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= pos) lo = m; else hi = m - 1; } return lo; };
+function pfAlign() {   // يحدد لكل مقطع من الترجمة الجزء المناظر من الأصل
+  const S = PF.srcParas; if (!S || !S.length || !chunks.length) { PF.srcOf = null; return; }
+  const T = paras, cS = pqCum(S), cT = pqCum(T), totS = cS[cS.length - 1], totT = cT[cT.length - 1] || 1;
+  const similar = Math.abs(S.length - T.length) <= 0.1 * Math.max(S.length, T.length), r = S.length / (T.length || 1);
+  let pos = 0;
+  PF.srcOf = chunks.map(ch => {
+    const a = pos, b = pos + ch.reduce((n, p) => n + p.length + 2, 0); pos = b;
+    let s0, s1;
+    if (similar) { s0 = Math.floor(pqIdx(cT, a) * r) - 2; s1 = Math.ceil((pqIdx(cT, Math.min(b, totT)) + 1) * r) + 2; }
+    else { const m = Math.max(1500, (b - a) * 0.5); s0 = pqIdx(cS, a / totT * totS - m); s1 = pqIdx(cS, Math.min(totS, b / totT * totS + m)) + 1; }
+    return S.slice(Math.max(0, s0), Math.min(S.length, s1)).join('\n\n');
+  });
+}
+async function pqReadParas(f) {
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (ext === 'docx') return await readDocx(await f.arrayBuffer());
+  if (ext === 'epub') return await readEpub(await f.arrayBuffer());
+  return readText(await f.text());
+}
+function pqRender() {
+  const box = $('pqList');
+  const ae = document.activeElement, keepId = ae && ae.dataset ? ae.dataset.pid : null, selS = keepId ? ae.selectionStart : 0, selE = keepId ? ae.selectionEnd : 0;
+  box.innerHTML = '';
+  if (!pq.length) { box.innerHTML = '<div class="queueempty">لم تُرفع ملفات بعد.</div>'; return; }
+  pq.forEach((it, n) => {
+    const row = document.createElement('div'); row.className = 'qitem';
+    const name = document.createElement('b'); name.textContent = `${n + 1}. ` + (it.tr ? it.tr.name : 'لم تُرفع الترجمة');
+    const state = document.createElement('small'); state.textContent = 'الأصل: ' + (it.src ? it.src.name : 'لم يُرفع') + ' · ' + (it.status || '') + (it.note ? ' · ' + it.note : '');
+    const act = document.createElement('button'); act.type = 'button'; act.className = it.url ? '' : 'sec'; act.textContent = it.url ? 'تنزيل DOCX' : 'بانتظار الدور'; act.disabled = !it.url;
+    act.addEventListener('click', () => it.url && queueDownload(it.url, it.outputName));
+    const tw = document.createElement('div'); tw.className = 'qtitle';
+    const pick = (label, kind) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.textContent = label; b.disabled = pqRunning;
+      b.addEventListener('click', () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.docx,.epub,.txt,.md'; inp.onchange = () => { if (inp.files[0]) { it[kind] = inp.files[0]; if (it.url) { URL.revokeObjectURL(it.url); it.url = ''; } it.status = 'في الانتظار'; pqRender(); } }; inp.click(); }); return b; };
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'sec'; del.textContent = 'حذف'; del.disabled = pqRunning;
+    del.addEventListener('click', () => { if (it.url) URL.revokeObjectURL(it.url); pq.splice(pq.indexOf(it), 1); pqRender(); });
+    tw.append(pick('تغيير الأصل', 'src'), pick('تغيير الترجمة', 'tr'), del);
+    const nw = document.createElement('div'); nw.className = 'qtitle';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.dataset.pid = it.id; inp.value = it.title || '';
+    inp.placeholder = it.tr ? it.tr.name.replace(/\.[^.]+$/, '') : 'اسم الملف الناتج'; inp.setAttribute('aria-label', 'اسم الملف الناتج');
+    inp.addEventListener('input', () => { it.title = inp.value; if (it.url) it.outputName = (safeName(it.title) || it.tr.name.replace(/\.[^.]+$/, '')) + '.docx'; });
+    nw.appendChild(inp);
+    row.append(name, state, nw, tw, act); box.appendChild(row);
+    if (keepId && String(it.id) === keepId) { inp.focus(); try { inp.setSelectionRange(selS, selE); } catch (e) {} }
+  });
+}
+function pqAdd(files, kind) {
+  [...files].filter(f => /\.(docx|epub|txt|md)$/i.test(f.name)).forEach(f => {
+    const free = pq.find(x => !x[kind] && !x.url);
+    if (free) { free[kind] = f; free.status = 'في الانتظار'; }
+    else pq.push({ id: ++pqId, src: null, tr: null, [kind]: f, status: 'في الانتظار', note: '', url: '', outputName: '', [kind]: f });
+  });
+  const ready = pq.filter(x => x.src && x.tr && !x.url).length;
+  $('pqStatus').textContent = `${pq.length} في القائمة، منها ${ready} جاهز للتدقيق.`; pqRender();
+}
+$('pqSrc').addEventListener('change', e => { pqAdd(e.target.files, 'src'); e.target.value = ''; });
+$('pqTr').addEventListener('change', e => { pqAdd(e.target.files, 'tr'); e.target.value = ''; });
+$('pqClear').addEventListener('click', () => { if (pqRunning) return; pq.forEach(x => x.url && URL.revokeObjectURL(x.url)); pq.length = 0; pqRender(); $('pqStatus').textContent = 'مُسحت القائمة.'; });
+$('pqStop').addEventListener('click', () => { pqStopFlag = true; stopFlag = true; $('pqStop').disabled = true; });
+$('pqStart').addEventListener('click', async () => {
+  if (pqRunning || running || window.ocrRunning || window.bookQueueRunning) return;
+  if (!$('key').value.trim()) { $('pqStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  const todo = pq.filter(x => x.src && x.tr && !x.url);
+  if (!todo.length) { $('pqStatus').textContent = 'لا توجد أزواج جاهزة (يلزم الأصل والترجمة معاً).'; return; }
+  pqRunning = true; pqStopFlag = false; window.bookQueueRunning = true; $('pqStart').disabled = true; $('pqStop').disabled = false; keepAwake(true); pqRender();
+  let done = 0;
+  try {
+    for (const it of todo) {
+      if (pqStopFlag) break;
+      it.status = 'قراءة الملفين'; it.note = ''; pqRender();
+      let src;
+      try { src = await pqReadParas(it.src); if (!src.length) throw 0; } catch (e) { it.status = 'فشل'; it.note = 'تعذّرت قراءة الأصل'; pqRender(); continue; }
+      if (!(await loadTranslationBook(it.tr))) { it.status = 'فشل'; it.note = 'تعذّرت قراءة الترجمة'; pqRender(); continue; }
+      if (!chunks.length) { const max = parseInt($('chunk').value, 10) || 6000; chunks = makeChunks(paras, max); chunks.maxUsed = max; results = chunks.map(c => c.join('\n\n')); }
+      $('dlDocx').disabled = false; pfSync(); PF.srcParas = src; pfAlign(); saveProgress();
+      it.status = 'جارٍ التدقيق'; pqRender();
+      const ok = await proofRun(true);
+      if (!ok) { it.status = pqStopFlag ? 'أُوقف' : 'لم يكتمل'; it.note = $('pfStatus').textContent; pqRender(); if (pqStopFlag) break; continue; }
+      it.status = 'إنشاء ملف DOCX'; pqRender();
+      $('outName').value = safeName(it.title) || safeName(baseName) || 'book';
+      const blob = await buildTranslationDocxBlob(); it.outputName = outName() + '.docx'; it.url = URL.createObjectURL(blob); it.status = 'اكتمل'; done++;
+      $('pqStatus').textContent = `اكتمل ${done} من ${todo.length}.`; pqRender();
+    }
+    $('pqStatus').textContent = pqStopFlag ? 'أُوقفت القائمة.' : `انتهت القائمة: ${pq.filter(x => x.url).length} ملفاً جاهزاً للتنزيل.`;
+  } catch (e) { $('pqStatus').textContent = 'توقفت القائمة بسبب خطأ: ' + (e.message || e); }
+  finally { pqRunning = false; window.bookQueueRunning = false; keepAwake(false); $('pqStart').disabled = false; $('pqStop').disabled = true; pqRender(); pfHead(); }
+});
 $('pstart').addEventListener('click', () => proofRun(false));
 $('pstop').addEventListener('click', () => { stopFlag = true; $('pstop').disabled = true; });
 $('pfDl').addEventListener('click', () => $('dlDocx').click());
@@ -2184,7 +2288,7 @@ async function libRender() {
   if (!metas.length) { box.innerHTML = '<div class="queueempty">لا توجد كتب محفوظة بعد.</div>'; return; }
   metas.forEach(m => {
     const row = document.createElement('div'); row.className = 'librow';
-    const t = document.createElement('b'); t.textContent = m.name + (m.key === fileKey ? '  ·  مفتوح الآن' : '');
+    const t = document.createElement('b'); t.textContent = m.name + (m.ext ? '  ·  تدقيق من ملفات' : '') + (m.key === fileKey ? '  ·  مفتوح الآن' : '');
     const i = document.createElement('small'); i.textContent = `${m.done}/${m.total} مقطعاً مترجماً · دُقّق ${m.proofDone || 0} · ${fmtSize(m.bytes || 0)} · ${new Date(m.updated || Date.now()).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })}`;
     const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (m.total ? Math.round(m.done / m.total * 100) : 0) + '%'; bar.appendChild(f);
     const bt = document.createElement('div'); bt.className = 'btns';
