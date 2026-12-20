@@ -2112,7 +2112,7 @@ function pfHead() {
   const pct = n ? Math.round(d / n * 100) : 0; $('pfPct').textContent = pct + '%'; $('pfFill').style.width = pct + '%'; $('pdockFill').style.width = pct + '%';
   $('pstart').disabled = !n || running; $('pfDl').disabled = !n;
 }
-function proofSys(i) {
+function proofSys(i, partial) {
   const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
   const lvl = { light: 'Light touch: fix only real errors (mistranslation, omission, wrong name, gender, number, grammar, typos) and glaring awkwardness; otherwise keep the wording.',
     mid: 'Balanced: fix all errors AND rewrite stiff, calque-like, mechanical or repetitive phrasing so it reads as natural, elegant prose; keep sentence structure where it already works.',
@@ -2127,7 +2127,7 @@ function proofSys(i) {
 Editing duties (do ONLY these; leave everything else untouched):
 ${duty || '- Make no changes except where the translation is plainly wrong.'}
 - Level: ${lvl}
-${PF.srcOf ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas.
+${PF.srcOf || partial ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas.
 - Before answering, silently run this checklist on EVERY sentence: (1) does it say exactly what the source says; (2) is every word of the translation a real, correctly spelled word used in its right sense; (3) are grammar, case endings and verb forms correct; (4) is every name and term written one single way; (5) does it read as natural, fluent writing. Do not skim: typos and wrong words are the most common errors left behind.
 Format rules: output ONLY the corrected translation. Keep exactly the same number of paragraphs, separated by one blank line. Lines starting with '#', '##' or '###' are headings: keep their prefix. Never output the SOURCE, labels or comments.`;
   if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
@@ -2163,18 +2163,39 @@ async function proofChunk(i, base) {
   const src = PF.srcOf ? PF.srcOf[i] : chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
   let cur = base != null ? base : results[i];
   const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
+  const splitP = t => t.split(/\n\s*\n/).filter(x => x.trim());
   curChunk = i;
-  for (let p = 0; p < passes; p++) {
-    const lang2 = p > 0, user = lang2 ? `[TEXT]\n${cur}` : (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${cur}`;
-    let ok = null;
-    for (let a = 0; a < 2 && !ok; a++) {
-      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i)) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
-      if (r.status !== 'ok') { if (a) return p ? { text: cur } : { err: r.reason }; continue; }
-      const out = r.text.trim(), la = pfStrip(cur).length, lb = pfStrip(out).length;
-      if (pfParas(out) === pfParas(cur) && lb >= la * (1 - tol) && lb <= la * (1 + tol)) ok = out;
+  let lastWhy = '';
+  // محاولة واحدة لنص (كله أو جزء منه): تُرجع {out} أو {err}. الرفض إن تغيّر عدد الفقرات أو الطول عن الحد.
+  const one = async (txt, lang2, partial, tries) => {
+    const user = lang2 ? `[TEXT]\n${txt}` : (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${txt}`;
+    let err = '';
+    for (let a = 0; a < tries; a++) {
+      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i, partial)) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
+      if (r.status !== 'ok') { err = r.reason; continue; }
+      const out = r.text.trim(), la = pfStrip(txt).length, lb = pfStrip(out).length, pa = pfParas(txt), pb = pfParas(out);
+      if (pa === pb && lb >= la * (1 - tol) && lb <= la * (1 + tol)) return { out };
+      err = `فقرات ${pa}←${pb}، الطول ${la ? Math.round(lb / la * 100) : 0}%`; lastWhy = err;
     }
-    if (!ok) return p ? { text: cur } : { err: 'اختلف عدد الفقرات أو الطول' };
-    cur = ok;
+    return { err };
+  };
+  // إن رُفض الناتج يُقسَّم المقطع نصفين ويُدقَّق كل نصف وحده (حتى مستويين)، فلا يضيع المقطع كله بسبب فقرة واحدة
+  const rec = async (txt, lang2, depth) => {
+    const r = await one(txt, lang2, depth > 0, depth ? 1 : 2);
+    if (r.out) return { text: r.out, ok: 1, all: 1 };
+    const P = splitP(txt);
+    if (depth >= 2 || P.length < 2) return { text: txt, ok: 0, all: 1, err: r.err };
+    if (stopFlag) throw new Stopped();
+    log(`المقطع ${i + 1}: رُفض الناتج (${r.err}) — أدقّق نصفيه كلاً على حدة.`, 'warn');
+    const m = Math.ceil(P.length / 2);
+    const x = await rec(P.slice(0, m).join('\n\n'), lang2, depth + 1), y = await rec(P.slice(m).join('\n\n'), lang2, depth + 1);
+    return { text: x.text + '\n\n' + y.text, ok: x.ok + y.ok, all: x.all + y.all, err: x.err || y.err };
+  };
+  for (let p = 0; p < passes; p++) {
+    const r = await rec(cur, p > 0, 0);
+    if (!r.ok) return p ? { text: cur } : { err: 'اختلف عدد الفقرات أو الطول' + (lastWhy ? ' — ' + lastWhy : '') };
+    if (r.ok < r.all) log(`المقطع ${i + 1}: دُقّق ${r.ok} من ${r.all} جزءاً، وبقي الباقي كما هو.`, 'warn');
+    cur = r.text;
   }
   return { text: cur };
 }
