@@ -811,8 +811,9 @@ async function loadTranslationBook(f) {
   $('status').textContent = 'جارٍ قراءة الملف…';
   try {
     const ext = f.name.split('.').pop().toLowerCase();
+    if (spTimer) { clearTimeout(spTimer); await flushProgress(); }
     baseName = f.name.replace(/\.[^.]+$/, '');
-    $('fileName').textContent = f.name; $('outName').value = ''; fileKey = 'bt_prog:' + f.name + ':' + f.size; loadGloss(); loadGuide();
+    $('fileName').textContent = f.name; $('outName').value = ''; chunks = []; results = []; fileKey = 'bt_prog:' + f.name + ':' + f.size; pfSync(); loadGloss(); loadGuide();
     IMGS = []; BLOBS = []; BLOB_BYTES = 0; paraImgs = [];
     if (ext === 'docx') paras = await readDocx(await f.arrayBuffer());
     else if (ext === 'epub') paras = await readEpub(await f.arrayBuffer());
@@ -1026,6 +1027,7 @@ async function callGemini(text, ctx, images, sysText, cfg) {
     if (/^(gemini-2\.|gemma)/i.test(m) && Number.isFinite(tv)) b.generationConfig.temperature = tv;
     // Gemma تتوقف مخرجاتها عند 8192 رمزاً؛ تجاوز ذلك يُرجع خطأ 400 في آخر ملاذ
     if (/^gemma/i.test(m)) b.generationConfig.maxOutputTokens = Math.min(b.generationConfig.maxOutputTokens, 8192);
+    if (C.json && !/^gemma/i.test(m)) b.generationConfig.responseMimeType = 'application/json';
     if (!noSys(m)) b.systemInstruction = { parts: [{ text: sys }] };
     if (think && !noThink(m)) b.generationConfig.thinkingConfig = { thinkingLevel: think };
     else if (think && /^gemini-2\.5/i.test(m) && !noThinkModels.has(m)) {
@@ -1378,7 +1380,7 @@ const metaOf = (key, v, bytes) => {
 let spTimer = null;
 async function flushProgress() {
   if (!fileKey || !chunks.length) return;
-  const rec = { max: chunks.maxUsed, results, failed: failedParas, name: $('fileName').textContent || baseName, updated: Date.now(), proof: { done: [...PF.done], orig: PF.orig }, ext: PF.srcParas || null };
+  const rec = { max: chunks.maxUsed, results, failed: failedParas, name: $('fileName').textContent || baseName, updated: Date.now(), proof: { done: [...PF.done], orig: PF.orig, why: PF.why }, ext: PF.srcParas || null };
   try { await DB.set(fileKey, rec); await DB.set('meta:' + fileKey, metaOf(fileKey, rec)); }
   catch (e) { if (!saveWarned) { saveWarned = true; log('تعذّر حفظ التقدم في مخزن المتصفح (قد تكون المساحة ممتلئة)؛ افتح «المكتبة» لتفريغ كتب قديمة أو نزّل ملف الاستكمال.', 'warn'); } }
 }
@@ -1418,7 +1420,7 @@ $('saveProg').addEventListener('click', () => {
   const st = {};
   SAVED.forEach(id => { const el = $(id); st[id] = el.type === 'checkbox' ? el.checked : el.value; });
   st.guide = $('guide').value;
-  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st, proof: { done: [...PF.done], orig: PF.orig }, ext: PF.srcParas || null })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ v: 1, name: fileKey, max: chunks.maxUsed, results, failed: failedParas, settings: st, proof: { done: [...PF.done], orig: PF.orig, why: PF.why }, ext: PF.srcParas || null })], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = (baseName || 'book') + '-progress.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -2204,12 +2206,12 @@ const pfParas = t => t.split(/\n\s*\n/).filter(x => x.trim()).length;
 const pfMarks = t => (t.match(/\{\{/g) || []).length;
 function pfSync() {
   if (PF.key === fileKey) return;
-  PF.key = fileKey; PF.orig = {}; PF.fail = {}; PF.srcParas = null; PF.srcOf = null; $('pfList').innerHTML = '';
+  PF.key = fileKey; PF.orig = {}; PF.fail = {}; PF.srcParas = null; PF.srcOf = null; PF.why = {}; PF.vars = {}; $('pfList').innerHTML = '';
   PF.done = new Set();
 }
 const pfSave = () => saveProgress();
 function pfAdopt(p, ext) {   // استعادة حالة التدقيق من التخزين أو من ملف الاستكمال
-  PF.key = fileKey; PF.srcParas = ext || null; pfAlign(); PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; $('pfList').innerHTML = '';
+  PF.key = fileKey; PF.srcParas = ext || null; pfAlign(); PF.done = new Set((p && p.done) || []); PF.orig = (p && p.orig) || {}; PF.fail = {}; PF.why = (p && p.why) || {}; PF.vars = {}; $('pfList').innerHTML = '';
   Object.keys(PF.orig).forEach(i => pfRow(+i));
 }
 /* ---------- اتصال التدقيق المستقل: مفتاحه ونماذجه وحصته وسجله ---------- */
@@ -2299,7 +2301,7 @@ ${nm === 'full' ? `- ADD a marker only for a real-world reference that an averag
 }
 function proofSysLang() {
   const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
-  let s = `You are a meticulous ${lang} copy-editor doing a final LANGUAGE-ONLY read of a translated literary text. You receive only the text, with no source. Return it corrected.
+  let s = `You are a meticulous ${lang} copy-editor doing a final LANGUAGE-ONLY read of a translated literary text. You receive the SOURCE passage as a reference, then the translated TEXT. Return the TEXT corrected.
 Do ONLY this: read every sentence slowly and fix (1) misspelled words and typos, including wrong hamza, ta marbuta and alif maqsura, and letters swapped or dropped; (2) words that are not real ${lang} words, and real words used in the wrong sense for the context; (3) grammar: case endings, agreement of gender and number, verb forms, prepositions; (4) broken or ungrammatical sentences, dangling clauses and phrasing no native writer would use; (5) names or terms written in two different ways (unify them to one); (6) punctuation and quotation marks.
 Do NOT rewrite sentences that already read well. Do NOT change the meaning, add or remove content, or restyle. Never add a sentence and never repeat one. Never summarize, censor or moralize.
 Keep every {{term|explanation}} marker exactly as it is, in place, braces included, and keep the '#' prefix of headings.
@@ -2311,6 +2313,11 @@ Format rules: output ONLY the corrected text. Keep exactly the same number of pa
 }
 // حارس الفقرات: يرفض الناتج إذا نمت فقرة أو انكمشت بشدة، أو تكررت فيه جملة طويلة لم تتكرر في النص المُدخل (علامة اختلاق)
 function pfGuard(inp, out) {
+  const lat = t => (pfStrip(t).match(/[A-Za-z]/g) || []).length / ((pfStrip(t).match(/[A-Za-z\u0600-\u06FF]/g) || []).length || 1);
+  if (/عرب|arab/i.test($('lang').value || 'العربية') && lat(out) > lat(inp) + 0.1) return 'زادت الحروف اللاتينية في الناتج';
+  const heads = t => (t.match(/^#{1,3} /gm) || []).join('');
+  if (heads(inp) !== heads(out)) return 'تغيّرت العناوين';
+  if ($('pfNotesMode').value === 'keep' && pfMarks(inp) !== pfMarks(out)) return 'تغيّر عدد الشروحات';
   const sp = t => t.split(/\n\s*\n/).filter(x => x.trim()).map(pfStrip);
   const A = sp(inp), B = sp(out);
   for (let k = 0; k < A.length && k < B.length; k++) {
@@ -2324,45 +2331,82 @@ function pfGuard(inp, out) {
   for (const [x, c] of co) if (c >= 2 && c > (ci.get(x) || 0)) return 'تكررت جملة طويلة لم تتكرر في النص';
   return '';
 }
-async function proofChunk(i, base) {
-  const src = PF.srcOf ? PF.srcOf[i] : chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
-  let cur = base != null ? base : results[i];
-  const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
-  const splitP = t => t.split(/\n\s*\n/).filter(x => x.trim());
-  curChunk = i;
-  let lastWhy = '';
-  // محاولة واحدة لنص (كله أو جزء منه): تُرجع {out} أو {err}. الرفض إن تغيّر عدد الفقرات أو الطول عن الحد.
-  const one = async (txt, lang2, partial, tries) => {
-    const user = lang2 ? `[TEXT]\n${txt}` : (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${txt}`;
-    let err = '';
-    for (let a = 0; a < tries; a++) {
-      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i, partial)) + (a ? '\nIMPORTANT: your previous answer was rejected: it changed the number of paragraphs, dropped content, or added sentences that are not in the original. Keep the same paragraph count, keep all content, and add nothing.' : ''), cfg);
-      if (r.status !== 'ok') { err = r.reason; continue; }
-      const out = r.text.trim(), la = pfStrip(txt).length, lb = pfStrip(out).length, pa = pfParas(txt), pb = pfParas(out);
-      if (pa === pb && lb >= la * (1 - tol) && lb <= la * (1 + tol)) { const g = pfGuard(txt, out); if (!g) return { out }; err = g; lastWhy = g; continue; }
-      err = `فقرات ${pa}←${pb}، الطول ${la ? Math.round(lb / la * 100) : 0}%`; lastWhy = err;
-    }
-    return { err };
-  };
-  // إن رُفض الناتج يُقسَّم المقطع نصفين ويُدقَّق كل نصف وحده (حتى مستويين)، فلا يضيع المقطع كله بسبب فقرة واحدة
-  const rec = async (txt, lang2, depth) => {
-    const r = await one(txt, lang2, depth > 0, depth ? 1 : 2);
-    if (r.out) return { text: r.out, ok: 1, all: 1 };
-    const P = splitP(txt);
-    if (depth >= 2 || P.length < 2) return { text: txt, ok: 0, all: 1, err: r.err };
-    if (stopFlag) throw new Stopped();
-    log(`المقطع ${i + 1}: رُفض الناتج (${r.err}) — أدقّق نصفيه كلاً على حدة.`, 'warn');
-    const m = Math.ceil(P.length / 2);
-    const x = await rec(P.slice(0, m).join('\n\n'), lang2, depth + 1), y = await rec(P.slice(m).join('\n\n'), lang2, depth + 1);
-    return { text: x.text + '\n\n' + y.text, ok: x.ok + y.ok, all: x.all + y.all, err: x.err || y.err };
-  };
-  for (let p = 0; p < passes; p++) {
-    const r = await rec(cur, p > 0, 0);
-    if (!r.ok) return p ? { text: cur } : { err: 'اختلف عدد الفقرات أو الطول' + (lastWhy ? ' — ' + lastWhy : '') };
-    if (r.ok < r.all) log(`المقطع ${i + 1}: دُقّق ${r.ok} من ${r.all} جزءاً، وبقي الباقي كما هو.`, 'warn');
-    cur = r.text;
+const pfNorm = t => t.split(/\n+/).map(x => x.trim()).filter(Boolean).join('\n\n');
+function pfApply(text, edits) {   // لا يُطبَّق التعديل إلا إذا وُجد النص القديم حرفياً مرة واحدة
+  const P = text.split('\n\n'), done = []; let skipped = 0;
+  const once = (p, s) => p.indexOf(s) >= 0 && p.indexOf(s) === p.lastIndexOf(s);
+  for (const e of edits) {
+    if (!e || typeof e.old !== 'string' || typeof e.new !== 'string' || !e.old || e.old === e.new) continue;
+    let k = e.p - 1;
+    if (!(P[k] && once(P[k], e.old))) { const hit = P.map((p, n) => once(p, e.old) ? n : -1).filter(n => n >= 0); k = hit.length === 1 ? hit[0] : -1; }
+    const nw = e.new.replace(/\s*\n+\s*/g, ' ');
+    const next = k < 0 ? '' : P[k].replace(e.old, () => nw);
+    if (!next.trim()) { skipped++; continue; }
+    P[k] = next; done.push(`${e.old} ← ${nw}${e.why ? ' (' + e.why + ')' : ''}`);
   }
-  return { text: cur };
+  return { text: P.join('\n\n'), done, skipped };
+}
+const PF_JSON = '\n\nOUTPUT FORMAT (overrides every earlier format instruction): do NOT return the text. Return ONLY JSON: {"edits":[{"p":paragraph number,"old":"exact substring copied from that paragraph","new":"replacement","why":"short reason in Arabic"}],"terms":[{"s":"name or special term as in the SOURCE","t":"how the TRANSLATION currently writes it"}]}. "old" must be long enough to occur exactly once in its paragraph, and edits must not overlap. Paragraph numbers [n] are labels, never part of the text. Return empty arrays if there is nothing to report.';
+function pfTerms(list) {
+  const have = new Map($('gloss').value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x[1]).map(x => [x[0].toLowerCase(), x[1]]));
+  const add = [];
+  for (const x of list || []) {
+    if (!x || !x.s || !x.t) continue;
+    const k = String(x.s).trim().toLowerCase(), t = String(x.t).trim();
+    (PF.vars[k] = PF.vars[k] || new Set()).add(t);
+    if (!have.has(k)) { have.set(k, t); add.push(`${String(x.s).trim()} = ${t}`); }
+  }
+  if (add.length) { $('gloss').value = [$('gloss').value.trim(), ...add].filter(Boolean).join('\n'); saveGloss(); pfSyncGG(); }
+}
+async function pfAsk(txt, user, sys, depth) {   // طلب تعديلات لنص؛ عند الرفض يُقسم نصفين
+  const P = txt.split('\n\n'); let err = '';
+  for (let a = 0; a < (depth ? 1 : 2); a++) {
+    const r = await callGemini(user(P.map((p, n) => `[${n + 1}] ${p}`).join('\n\n')), null, null, sys + PF_JSON, { ...pfCfg(), json: true });
+    if (r.status !== 'ok') { err = r.reason; continue; }
+    let j; try { j = JSON.parse(r.text.replace(/^```\w*\s*|```\s*$/g, '')); } catch (e) { err = 'رد غير صالح'; continue; }
+    if (!Array.isArray(j.edits)) { err = 'رد غير صالح'; continue; }
+    const x = pfApply(txt, j.edits), tol = parseFloat($('pfTol').value) || 0.3;
+    const la = pfStrip(txt).length, lb = pfStrip(x.text).length;
+    err = Math.abs(lb - la) > la * tol ? 'تغيّر الطول كثيراً' : pfGuard(txt, x.text);
+    if (err) continue;
+    pfTerms(j.terms);
+    return { ...x, ok: 1, all: 1 };
+  }
+  if (depth >= 2 || P.length < 2) return { text: txt, done: [], skipped: 0, ok: 0, all: 1, err };
+  if (stopFlag) throw new Stopped();
+  const m = Math.ceil(P.length / 2);
+  const x = await pfAsk(P.slice(0, m).join('\n\n'), user, sys, depth + 1), y = await pfAsk(P.slice(m).join('\n\n'), user, sys, depth + 1);
+  return { text: x.text + '\n\n' + y.text, done: [...x.done, ...y.done], skipped: x.skipped + y.skipped, ok: x.ok + y.ok, all: x.all + y.all, err: x.err || y.err };
+}
+async function proofChunk(i, base) {
+  const src = PF.srcOf ? PF.srcOf[i] : chunks[i].join('\n\n'), passes = parseInt($('pfPasses').value, 10) || 1;
+  let cur = pfNorm(base != null ? base : results[i]), partial = false;
+  const why = [];
+  const prev = i > 0 && results[i - 1] ? pfStrip(results[i - 1]).slice(-500) : '';
+  curChunk = i;
+  for (let p = 0; p < passes; p++) {
+    const user = t => p ? `[SOURCE — reference only]\n${src}\n\n[TEXT]\n${t}` : (prev ? `[Previous passage, for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${t}`;
+    const sys = p ? proofSysLang() + '\nFidelity comes first: check every edit against the SOURCE. The result must say exactly what the SOURCE says, in natural, fluent language free of stiffness and calques. Never make an edit that adds, drops or shifts meaning, however elegant. If the TEXT departs from the SOURCE, restore the meaning of the SOURCE. Do not retranslate sentences that are already faithful and fluent. The SOURCE may include a few extra paragraphs at either end; ignore them.' : proofSys(i, false) + '\nThis is the ACCURACY stage: compare with the SOURCE and fix meaning errors first, then other problems.';
+    const r = await pfAsk(cur, user, sys, 0);
+    if (!r.ok) { if (!p) return { err: r.err }; partial = true; break; }
+    if (r.ok < r.all) partial = true;
+    cur = r.text; why.push(...r.done);
+    log(`المقطع ${i + 1} · ${p ? 'اللغة والأسلوب' : 'الدقة'}: ${r.done.length} تعديلاً` + (r.skipped ? `، وتُجوهل ${r.skipped} لعدم المطابقة` : ''));
+  }
+  return { text: cur, why, partial };
+}
+async function pfUnify(list) {   // توحيد الأسماء التي ظهرت بأكثر من صيغة
+  const gl = new Map($('gloss').value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x[1]).map(x => [x[0].toLowerCase(), x[1]]));
+  const rules = [];
+  for (const k in PF.vars) for (const v of PF.vars[k]) { const g = gl.get(k); if (g && v !== g && v.length > 2) rules.push([v, g]); }
+  for (const i of list) {
+    const hit = rules.filter(([v]) => (results[i] || '').includes(v));
+    if (!hit.length) continue;
+    if (stopFlag) throw new Stopped();
+    $('pfStatus').textContent = `توحيد الأسماء: المقطع ${i + 1}`;
+    const r = await pfAsk(pfNorm(results[i]), t => `[TEXT]\n${t}`, 'Unify names and terms in this translated text. Change ONLY these forms (and the agreement they require), and only where they mean the same entity:\n' + hit.map(([v, g]) => `${v} -> ${g}`).join('\n'), 0);
+    if (r.done.length) { if (PF.orig[i] == null) PF.orig[i] = results[i]; results[i] = r.text; PF.why[i] = [...(PF.why[i] || []), ...r.done]; pfSave(); pfRow(i); }
+  }
 }
 const pfDiff = (a, b) => { const A = pfStrip(a).split(/\s+/), B = pfStrip(b).split(/\s+/), m = new Map(); A.forEach(w => m.set(w, (m.get(w) || 0) + 1)); let same = 0; B.forEach(w => { const c = m.get(w); if (c > 0) { same++; m.set(w, c - 1); } }); return Math.round(100 * (1 - same / Math.max(A.length, B.length, 1))); };
 
@@ -2416,6 +2460,7 @@ function pfRow(i) {
     const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'sec sm'; tg.textContent = 'عرض الفقرات المتغيّرة فقط';
     tg.addEventListener('click', () => { const on = box.classList.toggle('onlych'); tg.textContent = on ? 'عرض كل الفقرات' : 'عرض الفقرات المتغيّرة فقط'; });
     box.append(leg, tg);
+    if (PF.why[i] && PF.why[i].length) { const d = document.createElement('details'), s = document.createElement('summary'); s.textContent = `أسباب التعديلات (${PF.why[i].length})`; d.appendChild(s); PF.why[i].forEach(t => { const l = document.createElement('div'); l.textContent = '• ' + t; d.appendChild(l); }); box.appendChild(d); }
     [['الأصل', null], ['قبل التدقيق', df.fo], ['بعد التدقيق', df.fn]].forEach(([l, fr]) => { const w = document.createElement('div'), b = document.createElement('b'), d = document.createElement('div'); b.textContent = l; if (fr) d.appendChild(fr); else d.textContent = (PF.srcOf && PF.srcOf[i]) || chunks[i].join('\n\n'); w.append(b, d); box.appendChild(w); });
     box.hidden = false;
   });
@@ -2434,7 +2479,8 @@ async function proofRun(auto, only) {
   if (running || window.ocrRunning || !chunks.length) return false;
   if (!pfKey()) { $('pfStatus').textContent = 'أدخل مفتاح API للتدقيق (أو مفتاح الترجمة) أولاً.'; return false; }
   pfSync();
-  const from = Math.max(1, parseInt($('pfFrom').value, 10) || 1) - 1, to = Math.min(chunks.length, parseInt($('pfTo').value, 10) || chunks.length) - 1;
+  const inQ = pqRunning || window.bookQueueRunning;
+  const from = inQ ? 0 : Math.max(1, parseInt($('pfFrom').value, 10) || 1) - 1, to = inQ ? chunks.length - 1 : Math.min(chunks.length, parseInt($('pfTo').value, 10) || chunks.length) - 1;
   const todo = only || chunks.map((_, i) => i).filter(i => i >= from && i <= to && results[i] !== null && !PF.done.has(i));
   if (!todo.length) { $('pfStatus').textContent = 'لا توجد مقاطع تنتظر التدقيق.'; return true; }
   running = true; window.pfActive = true; stopFlag = false; keepAwake(true); $('pstart').disabled = true; $('pstop').disabled = false;
@@ -2446,11 +2492,15 @@ async function proofRun(auto, only) {
       $('pfStatus').textContent = `تدقيق المقطع ${i + 1} من ${chunks.length}`;
       if (n && delay) await waitStop(delay);
       const r = await proofChunk(i, only && PF.orig[i] != null ? PF.orig[i] : undefined);
-      if (r.text) { if (PF.orig[i] == null) PF.orig[i] = results[i]; results[i] = r.text; delete PF.fail[i]; PF.done.add(i); pfSave(); pfRow(i); pfFailRow(i); }
+      if (r.text) {
+        if (PF.orig[i] == null) PF.orig[i] = results[i]; results[i] = r.text; PF.why[i] = r.why;
+        if (r.partial) { failed++; PF.fail[i] = 'دُقّق جزئياً'; PF.done.delete(i); } else { delete PF.fail[i]; PF.done.add(i); }
+        pfSave(); pfRow(i); pfFailRow(i); }
       else { failed++; PF.fail[i] = r.err; pfFailRow(i); log(`تدقيق المقطع ${i + 1}: تُرك كما هو (${r.err}).`, 'warn'); }
       n++; pfHead();
       $('pfEta').textContent = n < todo.length ? `المتبقي نحو ${Math.max(1, Math.ceil((Date.now() - t0) / n * (todo.length - n) / 60000))} دقيقة` : '';
     }
+    if (!only) await pfUnify(todo);
     $('pfStatus').textContent = failed ? `اكتمل التدقيق (${failed} مقطعاً تُرك كما هو).` : 'اكتمل التدقيق. يمكنك تنزيل الملف.';
     log('انتهى تدقيق الترجمة.'); return true;
   } catch (e) {
@@ -2466,17 +2516,43 @@ const pq = [];
 PF.srcParas = null; PF.srcOf = null;
 const pqCum = arr => { let c = 0; return [0, ...arr.map(x => (c += x.length + 2))]; };
 const pqIdx = (cum, pos) => { let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= pos) lo = m; else hi = m - 1; } return lo; };
-function pfAlign() {   // يحدد لكل مقطع من الترجمة الجزء المناظر من الأصل
-  const S = PF.srcParas; if (!S || !S.length || !chunks.length) { PF.srcOf = null; return; }
-  const T = paras, cS = pqCum(S), cT = pqCum(T), totS = cS[cS.length - 1], totT = cT[cT.length - 1] || 1;
-  const similar = Math.abs(S.length - T.length) <= 0.1 * Math.max(S.length, T.length), r = S.length / (T.length || 1);
+function pfAlign() {   // محاذاة ديناميكية بأطوال الفقرات مع تثبيتها بالعناوين والأرقام
+  const S = PF.srcParas, T = paras; if (!S || !S.length || !T.length || !chunks.length) { PF.srcOf = null; return; }
+  const n = T.length, m = S.length, cS = pqCum(S), cT = pqCum(T), ratio = cT[n] / cS[m];
+  const nums = t => (t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/g) || []).join();
+  const hS = S.map(x => x[0] === '#'), hT = T.map(x => x[0] === '#'), dS = S.map(nums), dT = T.map(nums);
+  const W = Math.max(250, Math.abs(n - m) + 100), rows = [];
+  const beads = [[1, 1, 0], [1, 2, .6], [2, 1, .6], [1, 3, 1.2], [3, 1, 1.2], [1, 0, 2.5], [0, 1, 2.5]];
+  for (let i = 0; i <= n; i++) {
+    const c = Math.round(i * m / n), lo = Math.max(0, c - W), hi = Math.min(m, c + W);
+    const row = rows[i] = { lo, v: new Float64Array(hi - lo + 1).fill(Infinity), b: new Uint8Array(hi - lo + 1) };
+    for (let j = lo; j <= hi; j++) {
+      if (!i && !j) { row.v[j - lo] = 0; continue; }
+      beads.forEach(([a, b, pen], k) => {
+        if (i < a || j < b) return;
+        const q = rows[i - a], prev = q.v[j - b - q.lo]; if (prev === undefined || prev === Infinity) return;
+        let cost = prev + pen;
+        if (a && b) {
+          const lt = cT[i] - cT[i - a], ls = (cS[j] - cS[j - b]) * ratio;
+          cost += 3 * Math.abs(Math.log((lt + 20) / (ls + 20)));
+          if (hT[i - a] !== hS[j - b]) cost += 1.5;
+          if (dT[i - a] && dT[i - a] === dS[j - b]) cost -= .5;
+        }
+        if (cost < row.v[j - lo]) { row.v[j - lo] = cost; row.b[j - lo] = k; }
+      });
+    }
+  }
+  const from = new Array(n), to = new Array(n);
+  for (let i = n, j = m; i || j;) {
+    const [a, b] = beads[rows[i].b[j - rows[i].lo]];
+    for (let k = i - a; k < i; k++) { from[k] = j - b; to[k] = j; }
+    i -= a; j -= b;
+  }
   let pos = 0;
   PF.srcOf = chunks.map(ch => {
-    const a = pos, b = pos + ch.reduce((n, p) => n + p.length + 2, 0); pos = b;
-    let s0, s1;
-    if (similar) { s0 = Math.floor(pqIdx(cT, a) * r) - 2; s1 = Math.ceil((pqIdx(cT, Math.min(b, totT)) + 1) * r) + 2; }
-    else { const m = Math.max(1500, (b - a) * 0.5); s0 = pqIdx(cS, a / totT * totS - m); s1 = pqIdx(cS, Math.min(totS, b / totT * totS + m)) + 1; }
-    return S.slice(Math.max(0, s0), Math.min(S.length, s1)).join('\n\n');
+    const a = pos; pos += ch.reduce((s, p) => s + p.length + 2, 0);
+    const x = Math.min(n - 1, pqIdx(cT, a)), y = Math.min(n - 1, pqIdx(cT, Math.max(a, pos - 3)));
+    return S.slice(Math.max(0, from[x] - 2), Math.min(m, to[y] + 2)).join('\n\n');
   });
 }
 async function pqReadParas(f) {
