@@ -212,7 +212,7 @@ h1{font-size:2.3rem}
     <label><input type="checkbox" id="queueAutoTitle" checked> ترجم اسم كل كتاب تلقائياً عند إضافته (ويمكنك تعديل أي اسم بنفسك)</label>
     <label><input type="checkbox" id="queueAutoProof" checked> دقّق الترجمة تلقائياً بعد انتهاء كل كتاب (قائمة أو كتاب واحد) بنفس خطوات صفحة التدقيق (يستهلك طلبات إضافية)</label>
     <div class="hint">تُعالَج الكتب بالتتابع، ويُنشأ ملف DOCX مستقل لكل كتاب. إعداد المسرد والدليل اختياري ويمكن إيقافه من المربع أعلاه.</div>
-    <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueNames">ترجمة الأسماء</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
+    <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">اختيار وإضافة كتب</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueNames">ترجمة الأسماء</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
     <div class="hint" id="queueStatus">لم تُضف كتب بعد.</div>
     <div class="queuelist" id="queueList"><div class="queueempty">ستظهر الكتب هنا.</div></div>
   </div>
@@ -310,6 +310,8 @@ h1{font-size:2.3rem}
     </div>
     <label for="think">مستوى التفكير (الأسرع والأوفر للترجمة: منخفض). في نماذج 2.5 يُحوَّل إلى ميزانية رموز تفكير</label>
     <select id="think"><option value="low" selected>منخفض</option><option value="minimal">أدنى</option><option value="medium">متوسط</option><option value="high">عالٍ</option><option value="">افتراضي النموذج (لا يُرسَل)</option></select>
+    <label for="docxFont">خط ملف docx الناتج</label>
+    <select id="docxFont"><option value="Arial" selected>Arial (الافتراضي)</option><option value="Amiri">Amiri</option><option value="Traditional Arabic">Traditional Arabic</option><option value="Simplified Arabic">Simplified Arabic</option><option value="Tahoma">Tahoma</option><option value="Calibri">Calibri</option></select>
     <label><input type="checkbox" id="rtl" checked> اتجاه الملف الناتج من اليمين إلى اليسار</label>
     <label><input type="checkbox" id="safe" checked> ضبط مرشحات الأمان على أدنى مستوى متاح في الواجهة البرمجية</label>
   </details>
@@ -340,10 +342,11 @@ h1{font-size:2.3rem}
   <div class="meta"><span id="pct">0%</span><span id="eta"></span></div>
   <div class="bar"><i id="fill"></i></div>
   <div class="hint" id="status">في انتظار ملف…</div>
-  <label for="outName">اسم ملف docx (اتركه فارغاً لاستخدام اسم الكتاب)</label>
+  <label for="outName">اسم الملف الناتج (اتركه فارغاً لاستخدام اسم الكتاب)</label>
   <div class="keyrow"><input type="text" id="outName" autocomplete="off" placeholder="مثال: الكائنات الهجينة"><button type="button" class="sec" id="trName">ترجمة الاسم</button></div>
   <div class="btns">
     <button id="dlDocx" disabled>تنزيل docx</button>
+    <button id="dlEpub" class="sec" type="button" disabled style="flex:1 1 100%">تنزيل epub</button>
     <button id="saveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
     <button id="loadProg" class="sec" type="button">استئناف من ملف</button>
     <button id="reset" class="sec">مسح التقدم</button>
@@ -372,12 +375,13 @@ h1{font-size:2.3rem}
     <label class="drop" for="ocrQueueFiles" style="margin-top:10px"><b>اختر عدة ملفات PDF لإضافتها إلى القائمة</b><span>PDF فقط</span></label>
     <input type="file" id="ocrQueueFiles" accept=".pdf,application/pdf" multiple hidden>
     <div class="hint">تُفرَّغ ملفات PDF بالتتابع، ويُنشأ ملف DOCX مستقل لكل ملف.</div>
-    <div class="queuebuttons"><button type="button" class="sec" id="ocrQueueAdd">إضافة إلى القائمة</button><button type="button" id="ocrQueueStart">ابدأ قائمة التفريغ</button><button type="button" class="sec" id="ocrQueueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="ocrQueueClear">مسح القائمة</button></div>
+    <div class="queuebuttons"><button type="button" class="sec" id="ocrQueueAdd">اختيار وإضافة ملفات</button><button type="button" id="ocrQueueStart">ابدأ قائمة التفريغ</button><button type="button" class="sec" id="ocrQueueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="ocrQueueClear">مسح القائمة</button></div>
     <div class="hint" id="ocrQueueStatus">لم تُضف ملفات بعد.</div>
     <div class="queuelist" id="ocrQueueList"><div class="queueempty">ستظهر الملفات هنا.</div></div>
   </div>
   <label for="okey">مفتاح API لهذه الصفحة</label>
-  <input type="password" id="okey" placeholder="AIza..." autocomplete="off">
+  <div class="keyrow"><input type="password" id="okey" placeholder="AIza..." autocomplete="off"><button type="button" class="sec" id="oeye">إظهار</button></div>
+  <div class="hint">إن تُرك فارغاً استُعمل مفتاح قسم الترجمة. يبقى في متصفحك فقط ولا يُحفظ.</div>
   <label for="omodel">النموذج</label>
   <select id="omodel"></select>
   <div class="hint">قائمة النماذج المكتشفة تُؤخذ من صفحة الترجمة (للقراءة فقط)، والاختيار هنا مستقل.</div>
@@ -415,7 +419,7 @@ h1{font-size:2.3rem}
 </section>
 <details class="card c-notes" open><summary>معاينة النص (يمكنك تعديله قبل التنزيل)</summary>
   <textarea id="oprev" dir="rtl" style="margin-top:12px" placeholder="سيظهر هنا النص المستخرج."></textarea>
-  <div class="hint">الحواشي تظهر بين {{ }} في مكان رقمها، وتُجمع عند التنزيل. التعديل اليدوي يُحفظ في التنزيل فقط، ويضيع إن تابعت التفريغ بعده.</div>
+  <div class="hint">الحواشي تظهر بين {{ }} في مكان رقمها، وتُجمع عند التنزيل. تُحفظ تعديلاتك اليدوية تلقائياً في مخزن المتصفح؛ وعند متابعة تفريغ دفعات جديدة يُنبّهك التطبيق قبل استبدال المعاينة.</div>
 </details>
 </div>
 <div class="colB">
@@ -428,12 +432,13 @@ h1{font-size:2.3rem}
   <input type="text" id="oname" autocomplete="off">
   <div class="btns">
     <button id="odocx" disabled>تنزيل DOCX</button>
+    <button id="oepub" class="sec" type="button" disabled style="flex:1 1 100%">تنزيل EPUB</button>
     <button id="osaveProg" class="sec" type="button">حفظ ملف الاستكمال</button>
     <button id="oloadProg" class="sec" type="button">استئناف من ملف</button>
     <button id="oreset" class="sec" type="button">مسح التقدم</button>
     <input type="file" id="oprogFile" accept=".json,application/json" hidden>
   </div>
-  <div class="hint" style="margin-top:10px">للخروج من المتصفح أو لكتاب كبير: احفظ «ملف الاستكمال»، وعند العودة اختر ملف PDF نفسه ثم «استئناف من ملف».</div>
+  <div class="hint" style="margin-top:10px">يُحفظ التقدم تلقائياً في مخزن المتصفح الكبير (IndexedDB) ويظهر في «المكتبة». وللنسخ الاحتياطي احفظ «ملف الاستكمال».</div>
 </section>
 <details class="card c-qc" open><summary>فحص سلامة OCR والدفعات</summary>
   <div class="btns" style="margin-top:12px"><button class="sec" id="oqc" type="button">فحص</button></div>
@@ -523,7 +528,7 @@ h1{font-size:2.3rem}
     <div class="meta"><span id="pfPct">0%</span><span id="pfEta"></span></div>
     <div class="bar"><i id="pfFill"></i></div>
     <div id="pfStatus">في انتظار الترجمة.</div>
-    <div class="btns"><button type="button" class="sec" id="pfDl" style="flex:1 1 100%" disabled>تنزيل docx بعد التدقيق</button></div>
+    <div class="btns"><button type="button" class="sec" id="pfDl" style="flex:1 1 100%" disabled>تنزيل docx بعد التدقيق</button><button type="button" class="sec" id="pfDlEpub" style="flex:1 1 100%" disabled>تنزيل epub بعد التدقيق</button></div>
   </section>
   <section class="card c-log"><div class="loghead"><h2>سجل عمليات التدقيق</h2><div class="logbtns"><button class="sec sm" id="plogCopy" type="button">نسخ</button><button class="sec sm" id="plogClear" type="button">مسح</button></div></div><div id="plog" role="log" aria-live="polite"></div></section>
 </div>
@@ -817,7 +822,7 @@ async function loadTranslationBook(f) {
     $('fileInfo').textContent = `${paras.length} فقرة، نحو ${words.toLocaleString('ar')} كلمة.` + (paraImgs.length ? ` · ${paraImgs.length.toLocaleString('ar')} صورة.` : '');
     $('status').textContent = 'جاهز.';
     $('start').disabled = paras.length === 0;
-    $('dlDocx').disabled = true;
+    $('dlDocx').disabled = true; $('dlEpub').disabled = true;
     setProgress(0, 1); $('eta').textContent = ''; await tryRestore();
     log(`تمت قراءة «${f.name}».`);
     return paras.length > 0;
@@ -1007,7 +1012,9 @@ async function callGemini(text, ctx, images, sysText, cfg) {
     userText += `[Previous passage, for continuity only — do not translate]\nSource: ${ctx.src}\nTranslation: ${ctx.tr}\n\n[Text to translate]\n`;
   }
   userText += text;
-  const sys = sysText || sysOverride || systemPrompt();
+  const sys = sysText || C.sys || sysOverride || systemPrompt();
+  const limitTries = C.maxTries !== undefined ? C.maxTries : maxTries;
+  const timeoutMs = C.timeoutMs || (images && images.length ? 180000 : 120000);
   const think = C.think, safe = C.safe;
   const makeBody = m => {
     const b = {
@@ -1047,21 +1054,30 @@ async function callGemini(text, ctx, images, sysText, cfg) {
 
   // أخطاء الشبكة والخادم وحد الدقيقة: إعادة المحاولة مع النموذج نفسه. وانتهاء الحصة اليومية: انتقال فوري للتالي.
   for (let attempt = 1; ; attempt++) {
-    if (stopFlag) throw new Stopped();
+    if (stopFlag && !C.ignoreStop) throw new Stopped();
     const backoff = Math.min(8000 * attempt, 60000);
-    if (attempt > maxTries) throw new Fatal('تعذّر إكمال الطلب الآن، حاول لاحقاً.');
+    if (attempt > limitTries) throw new Fatal('تعذّر إكمال الطلب الآن، حاول لاحقاً.');
     let res, data;
+    const ac = new AbortController();
+    const tm = setTimeout(() => ac.abort(new Error('timeout')), timeoutMs);
+    const stopPoll = C.ignoreStop ? null : setInterval(() => { if (stopFlag) ac.abort(new Stopped()); }, 500);
     try {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
+        signal: ac.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify(body)
       });
       data = await res.json().catch(() => ({}));
     } catch (e) {
-      log(`خطأ شبكة (محاولة ${attempt}): ${e.message} — إعادة المحاولة بعد ${backoff / 1000} ث.`, 'warn');
+      if (stopFlag && !C.ignoreStop) throw new Stopped();
+      const why = ac.signal.aborted ? `انتهت مهلة الاتصال (${Math.round(timeoutMs / 1000)} ث)` : e.message;
+      log(`خطأ شبكة (محاولة ${attempt}): ${why} — إعادة المحاولة بعد ${backoff / 1000} ث.`, 'warn');
       await waitStop(backoff);
       continue;
+    } finally {
+      clearTimeout(tm);
+      if (stopPoll) clearInterval(stopPoll);
     }
 
     if (!res.ok) {
@@ -1069,7 +1085,7 @@ async function callGemini(text, ctx, images, sysText, cfg) {
       if (res.status === 429) {
         if (isDaily(msg, data)) {
           if (C.auto) { switchModel('انتهت حصته اليومية'); attempt = 0; continue; }
-          if (maxTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر النموذج.');
+          if (limitTries !== Infinity) throw new Fatal('الحصة اليومية منتهية؛ جرّب لاحقاً أو غيّر النموذج.');
           log('الحصة اليومية منتهية. سأعيد المحاولة كل 5 دقائق مع نفس النموذج (اضغط إيقاف للخروج، والتقدم محفوظ).', 'warn');
           await waitStop(300000);
         } else {
@@ -1114,25 +1130,29 @@ async function callGemini(text, ctx, images, sysText, cfg) {
 }
 
 let sysOverride = null, maxTries = Infinity;
-const callLLM = (t, c, im, sy) => callGemini(t, c, im, sy);
+const callLLM = (t, c, im, sy, cfg) => callGemini(t, c, im, sy, cfg);
 
-async function translateRobust(list, ctx) {
+async function translateRobust(list, ctx, cfg) {
   if (stopFlag) throw new Stopped();
-  const r = await callLLM(list.join('\n\n'), ctx);
+  const r = await callLLM(list.join('\n\n'), ctx, null, null, cfg);
   if (r.status === 'ok') return r.text;
   log(`تعذّر مقطع (${r.reason}) — يُقسَّم إلى أصغر…`, 'warn');
   if (list.length > 1) {
     const m = Math.ceil(list.length / 2);
-    const a = await translateRobust(list.slice(0, m), ctx);
-    const b = await translateRobust(list.slice(m), ctx);
+    const firstPart = list.slice(0, m), secondPart = list.slice(m);
+    const a = await translateRobust(firstPart, ctx, cfg);
+    const ctxB = { src: firstPart.join('\n').slice(-500), tr: a.replace(/\{\{[^{}]*\}\}/g, '').slice(-500) };
+    const b = await translateRobust(secondPart, ctxB, cfg);
     return a + '\n\n' + b;
   }
   const p = list[0];
   const parts = splitSentences(p);
   if (parts.length > 1) {
     const m = Math.ceil(parts.length / 2);
-    const a = await translateRobust([parts.slice(0, m).join(' ')], ctx);
-    const b = await translateRobust([parts.slice(m).join(' ')], ctx);
+    const s1 = parts.slice(0, m).join(' '), s2 = parts.slice(m).join(' ');
+    const a = await translateRobust([s1], ctx, cfg);
+    const ctxB = { src: s1.slice(-500), tr: a.replace(/\{\{[^{}]*\}\}/g, '').slice(-500) };
+    const b = await translateRobust([s2], ctxB, cfg);
     return a + ' ' + b;
   }
   failedParas++;
@@ -1268,7 +1288,7 @@ $('scanReset').addEventListener('click', () => {
 });
 
 /* ---------- حفظ الإعدادات (عدا المفتاح) ---------- */
-const SAVED = ['autoSwitch', 'chain', 'keepImgs', 'notes', 'ndens', 'keepHeads', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'rtl', 'safe',
+const SAVED = ['autoSwitch', 'chain', 'keepImgs', 'notes', 'ndens', 'keepHeads', 'lang', 'modelSel', 'model', 'extra', 'chunk', 'delay', 'maxout', 'temp', 'think', 'docxFont', 'rtl', 'safe',
   'style', 'fidel', 'genre', 'dialog', 'names', 'digits', 'tashkeel', 'gloss', 'strict'];
 function syncModelBox() { $('model').hidden = $('modelSel').value !== '__custom'; }
 function saveSettings() {
@@ -1335,10 +1355,25 @@ const DB = (() => {
   return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
 })();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-const metaOf = (key, v, bytes) => ({ ext: !!v.ext, name: v.name || key.split(':').slice(1, -1).join(':'), total: (v.results || []).length, done: (v.results || []).filter(r => r !== null).length, proofDone: ((v.proof && v.proof.done) || []).length, bytes: bytes || (v.results || []).reduce((a, r) => a + (r ? r.length * 2 : 0), 0), updated: v.updated || Date.now() });
-(async () => {   // ترحيل ما حُفظ سابقاً في localStorage إلى IndexedDB لتحرير المساحة
-  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || !k.startsWith('bt_prog:')) continue;
-    try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.results)) { v.updated = Date.now(); await DB.set(k, v); await DB.set('meta:' + k, metaOf(k, v)); } localStorage.removeItem(k); } catch (e) {} } } catch (e) {}
+const metaOf = (key, v, bytes) => {
+  if (v && v.kind === 'ocr') {
+    const arr = Array.isArray(v.raw) ? v.raw : [];
+    return { kind: 'ocr', name: v.name || key.split(':').slice(1, -1).join(':'), total: arr.length, done: arr.filter(r => r !== null && r !== undefined).length, proofDone: 0, pages: v.pages || 0, bytes: bytes || arr.reduce((a, r) => a + (r ? r.length * 2 : 0), 0) + (v.manual ? v.manual.length * 2 : 0), updated: v.updated || Date.now() };
+  }
+  return { ext: !!v.ext, name: v.name || key.split(':').slice(1, -1).join(':'), total: (v.results || []).length, done: (v.results || []).filter(r => r !== null).length, proofDone: ((v.proof && v.proof.done) || []).length, bytes: bytes || (v.results || []).reduce((a, r) => a + (r ? r.length * 2 : 0), 0), updated: v.updated || Date.now() };
+};
+(async () => {   // ترحيل ما حُفظ سابقاً في localStorage (الترجمة والتفريغ) إلى IndexedDB لتحرير المساحة
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith('bt_prog:')) {
+        try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.results)) { v.updated = Date.now(); await DB.set(k, v); await DB.set('meta:' + k, metaOf(k, v)); } localStorage.removeItem(k); } catch (e) {}
+      } else if (k.startsWith('ocr:')) {
+        try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.raw)) { const rec = { kind: 'ocr', name: k.split(':').slice(1, -1).join(':'), sig: v.sig, raw: v.raw, updated: Date.now() }; await DB.set(k, rec); await DB.set('meta:' + k, metaOf(k, rec)); } localStorage.removeItem(k); } catch (e) {}
+      }
+    }
+  } catch (e) {}
 })();
 let spTimer = null;
 async function flushProgress() {
@@ -1358,7 +1393,7 @@ function applyProgress(sv) {
   chunks = c; chunks.maxUsed = sv.max; results = sv.results; failedParas = sv.failed || 0;
   $('chunk').value = sv.max;
   setProgress(n, chunks.length);
-  $('dlDocx').disabled = false; pfAdopt(sv.proof, sv.ext);
+  $('dlDocx').disabled = false; $('dlEpub').disabled = false; pfAdopt(sv.proof, sv.ext);
   $('status').textContent = `استُعيد تقدم محفوظ (${n} من ${chunks.length}). اضغط ابدأ للمتابعة.`;
   log(`استُعيد التقدم: ${n}/${chunks.length}.`);
   return true;
@@ -1418,7 +1453,7 @@ $('reset').addEventListener('click', () => {
   if (!confirm('سيُمسح التقدم المحفوظ لهذا الكتاب. متابعة؟')) return;
   clearTimeout(spTimer); DB.del(fileKey).catch(() => {}); DB.del('meta:' + fileKey).catch(() => {});
   results = []; chunks = []; failedParas = 0;
-  setProgress(0, 1); $('eta').textContent = ''; $('dlDocx').disabled = true;
+  setProgress(0, 1); $('eta').textContent = ''; $('dlDocx').disabled = true; $('dlEpub').disabled = true;
   $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…';
 });
 
@@ -1445,7 +1480,7 @@ async function startCore() {
       if (results[i] !== null) continue;
       if (stopFlag) throw new Stopped();
       $('status').textContent = `المقطع ${i + 1} من ${chunks.length}`;
-      if (!first && delay) await sleep(delay);
+      if (!first && delay) await waitStop(delay);
       first = false;
       let ctx = null;
       if (i > 0 && results[i - 1]) {
@@ -1458,7 +1493,7 @@ async function startCore() {
       setProgress(dn, chunks.length);
       $('eta').textContent = left ? `المتبقي نحو ${Math.max(1, Math.ceil((Date.now() - t0) / done0 * left / 60000))} دقيقة` : '';
       log(`✓ المقطع ${i + 1}/${chunks.length}`);
-      $('dlDocx').disabled = false;
+      $('dlDocx').disabled = false; $('dlEpub').disabled = false;
     }
     $('status').textContent = failedParas ? `اكتملت الترجمة (${failedParas} فقرة تُركت بأصلها).` : 'اكتملت الترجمة.';
     const qn = qcAll().length;
@@ -1709,16 +1744,15 @@ async function translateQueueTitle(item, force) {
   if (!$('key').value.trim()) { if (force) $('queueStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
   const lang = $('lang').value.trim() || 'العربية الفصحى';
   item.titleBusy = true; item.titleTried = true; renderTrQueue();
-  sysOverride = `Translate the given book title (taken from a file name) into ${lang}. Output ONLY the translated title on a single line, with no quotes or commentary.` +
+  const sys = `Translate the given book title (taken from a file name) into ${lang}. Output ONLY the translated title on a single line, with no quotes or commentary.` +
     (/عرب|arab/i.test(lang) ? ' Use the established Arabic title if the book is known, otherwise an elegant fusha title.' : '');
-  maxTries = 3; stopFlag = false;
   try {
-    const r = await callLLM(rawTitle(item), null);
+    const r = await callLLM(rawTitle(item), null, null, sys, { ...trCfg(), maxTries: 3, ignoreStop: true });
     if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
     const t = safeName(r.text.split('\n')[0].replace(/^["«»'\s]+|["«»'\s]+$/g, ''));
     if (t && (force || !item.title)) item.title = t;
   } catch (e) { item.note = 'تعذّرت ترجمة الاسم'; }
-  finally { sysOverride = null; maxTries = Infinity; item.titleBusy = false; renderTrQueue(); }
+  finally { item.titleBusy = false; renderTrQueue(); }
 }
 function translateQueueTitles() {
   titleBusyP = titleBusyP.then(async () => {
@@ -1737,8 +1771,8 @@ function addTrQueueFiles(files) {
   renderTrQueue(); $('queueStatus').textContent = `${trQueue.length} كتاب في القائمة.`;
   if ($('queueAutoTitle').checked) translateQueueTitles();
 }
-$('queueAdd').addEventListener('click', () => { const inp = $('queueFiles'); addTrQueueFiles(inp.files); inp.value = ''; $('queueAdd').textContent = 'إضافة إلى القائمة'; });
-$('queueFiles').addEventListener('change', e => { $('queueAdd').textContent = e.target.files.length ? `إضافة ${e.target.files.length} كتاب` : 'إضافة إلى القائمة'; });
+$('queueAdd').addEventListener('click', () => { const inp = $('queueFiles'); if (inp.files.length) { addTrQueueFiles(inp.files); inp.value = ''; } else inp.click(); });
+$('queueFiles').addEventListener('change', e => { if (e.target.files.length) { addTrQueueFiles(e.target.files); e.target.value = ''; } });
 $('queueClear').addEventListener('click', () => {
   if (trQueueRunning) return;
   trQueue.forEach(x => { if (x.url) URL.revokeObjectURL(x.url); }); trQueue.length = 0; renderTrQueue(); $('queueStatus').textContent = 'مُسحت القائمة.';
@@ -1827,9 +1861,10 @@ const HEAD = /^(الفصل|الباب|الجزء|القسم|الكتاب|الم�
 const smallBrandXml = () => '<w:p><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="360"/><w:jc w:val="center"/></w:pPr>' + rXml('AkamiEven', { sz: 28, b: true, color: '7A7A7A' }) + '</w:p>';
 const brandXml = () => '<w:p><w:pPr><w:keepNext/><w:spacing w:before="480" w:after="1800"/><w:jc w:val="center"/></w:pPr>' + rXml('AkamiEven', { sz: 96, b: true }) + '</w:p>';
 const isChapHead = t => { t = t.trim(); const f = t.split(/[\s.:\-–—،]/)[0]; return !!(chapKeyLine(t) || (f && chapNum(f))); };
+const docxFontName = () => { const el = $('docxFont'); return (el && el.value) || 'Arial'; };
 function rXml(t, o = {}) {
-  const sz = o.sz || 28;
-  return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b && !o.nofmt ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.nofmt ? '' : `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`}${o.sup ? '<w:vertAlign w:val="superscript"/>' : ''}${o.rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+  const sz = o.sz || 28, fn = esc(docxFontName());
+  return `<w:r><w:rPr><w:rFonts w:ascii="${fn}" w:hAnsi="${fn}" w:cs="${fn}"/>${o.b && !o.nofmt ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.nofmt ? '' : `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`}${o.sup ? '<w:vertAlign w:val="superscript"/>' : ''}${o.rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
 }
 function pXml(t, o = {}) {
   const sz = o.gray ? 22 : 28;
@@ -1864,7 +1899,10 @@ function imgXml(n, rtl) {
   const id = ++imgSeq;
   return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:before="120" w:after="200"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${im.cx}" cy="${im.cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${im.cx}" cy="${im.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 }
-const STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style></w:styles>';
+const stylesXml = () => {
+  const fn = esc(docxFontName());
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${fn}" w:hAnsi="${fn}" w:cs="${fn}"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="200"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style></w:styles>`;
+};
 async function saveDocx(body, rtl, name, returnBlob = false) {
   const zip = new JSZip(), used = [...EXP_IMGS.entries()];
   const CT = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
@@ -1873,13 +1911,95 @@ async function saveDocx(body, rtl, name, returnBlob = false) {
   zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
   zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
     used.map(([bi, rid]) => `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${bi}.${BLOBS[bi].ext}"/>`).join('') + '</Relationships>');
-  zip.file('word/styles.xml', STYLES_XML);
+  zip.file('word/styles.xml', stylesXml());
   used.forEach(([bi]) => zip.file(`word/media/image${bi}.${BLOBS[bi].ext}`, BLOBS[bi].data));
   zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr></w:body></w:document>');
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   if (returnBlob) return blob;
   save(blob, name);
 }
+/* ---------- تصدير EPUB 3 (RTL + فهرس فصول + هوامش مرتبطة + صور) ---------- */
+async function saveEpub(items, { title, rtl = true, lang = 'ar', notes = [], images = [], blobs = [], fileName = 'book.epub', returnBlob = false } = {}) {
+  const zip = new JSZip();
+  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  zip.file('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  const dir = rtl ? 'rtl' : 'ltr', xmlLang = lang || (rtl ? 'ar' : 'en');
+  const css = `body{font-family:"Amiri","Traditional Arabic",serif;line-height:1.85;margin:5%;direction:${dir};text-align:${rtl ? 'right' : 'left'}}h1,h2,h3{line-height:1.4;margin:1.2em 0 .6em;text-align:center}p{margin:0 0 .8em;text-indent:0}a.noteref{font-size:.75em;vertical-align:super;text-decoration:none;color:#1f6b4a;font-weight:bold;padding:0 .12em}figure{text-align:center;margin:1em 0}img{max-width:100%;height:auto}.brand{text-align:center;font-weight:bold;font-size:2em;margin:25vh 0 1em}.note{margin:0 0 .6em;font-size:.95em}.note a{color:#1f6b4a;text-decoration:none}`;
+  zip.file('OEBPS/style.css', css);
+  const usedImgs = new Map();
+  const MIME_E = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' };
+  const escAttr = s => esc(String(s || '')).replace(/"/g, '&quot;');
+  const xhtml = (ttl, body) => `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escAttr(xmlLang)}" lang="${escAttr(xmlLang)}" dir="${dir}"><head><meta charset="utf-8"/><title>${esc(ttl)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${body}</body></html>`;
+  const chaps = []; let cur = { id: 'ch1', title: title || 'البداية', html: `<p class="brand">AkamiEven</p><h1>${esc(title || 'كتاب')}</h1>`, isCover: true };
+  let toc = [];
+  const pushCur = () => { if (cur && cur.html.trim()) chaps.push(cur); };
+  items.forEach(it => {
+    if (it.img !== undefined) {
+      const im = images[it.img]; if (!im || !blobs[im.b]) return;
+      const b = blobs[im.b], ext = b.ext === 'jpg' ? 'jpg' : b.ext;
+      if (!MIME_E[ext]) return;
+      let fname = usedImgs.get(im.b);
+      if (!fname) { fname = `images/img${usedImgs.size + 1}.${ext}`; usedImgs.set(im.b, fname); zip.file('OEBPS/' + fname, b.data); }
+      cur.html += `<figure><img src="${fname}" alt=""/></figure>`;
+    } else if (it.head) {
+      const id = `ch${chaps.length + 2}`, hid = `h${toc.length + 1}`;
+      if (it.lv === 1 && !cur.isCover && cur.html.trim()) {
+        pushCur();
+        cur = { id, title: it.text, html: `<h1 id="${hid}">${esc(it.text)}</h1>` };
+      } else {
+        if (cur.isCover) { pushCur(); cur = { id, title: it.text, html: `<h${it.lv} id="${hid}">${esc(it.text)}</h${it.lv}>` }; }
+        else cur.html += `<h${it.lv} id="${hid}">${esc(it.text)}</h${it.lv}>`;
+      }
+      toc.push({ href: `${cur.id}.xhtml#${hid}`, text: it.text, lv: it.lv });
+    } else if (it.segs) {
+      cur.html += '<p>' + it.segs.map(g => g.n ? `<a id="ref${g.n}" href="notes.xhtml#fn${g.n}" epub:type="noteref" class="noteref">${esc(num(g.n))}</a>` : esc(g.t)).join('') + '</p>';
+    } else if (it.text) {
+      cur.html += `<p>${esc(it.text)}</p>`;
+    }
+  });
+  pushCur();
+  if (notes.length) {
+    const nh = '<h1>الشروحات</h1>' + notes.map((t, i) => { const n = i + 1; return `<aside id="fn${n}" epub:type="footnote" class="note"><p><strong>${esc(num(n))}.</strong> ${esc(t)} <a href="#ref${n}">↩</a></p></aside>`; }).join('');
+    // Fix backlink targets to point to the actual chapter file where refN lives
+    const refMap = {};
+    chaps.forEach(c => { const re = /id="ref(\d+)"/g; let m; while ((m = re.exec(c.html))) refMap[m[1]] = `${c.id}.xhtml#ref${m[1]}`; });
+    const fixedNh = nh.replace(/href="#ref(\d+)"/g, (_, n) => `href="${refMap[n] || chaps[0].id + '.xhtml'}"`);
+    chaps.push({ id: 'notes', title: 'الشروحات', html: fixedNh });
+    toc.push({ href: 'notes.xhtml', text: 'الشروحات', lv: 1 });
+  }
+  chaps.forEach(c => zip.file(`OEBPS/${c.id}.xhtml`, xhtml(c.title, c.html)));
+  if (!toc.length && chaps.length) toc.push({ href: `${chaps[0].id}.xhtml`, text: title || 'الكتاب', lv: 1 });
+  const navOl = toc.map(t => `<li><a href="${t.href}">${esc(t.text)}</a></li>`).join('');
+  zip.file('OEBPS/nav.xhtml', xhtml('الفهرس', `<nav epub:type="toc" id="toc"><h1>الفهرس</h1><ol>${navOl}</ol></nav>`));
+  const uid = 'urn:uuid:bt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  const ncxNav = toc.map((t, i) => `<navPoint id="np${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(t.text)}</text></navLabel><content src="${t.href}"/></navPoint>`).join('');
+  zip.file('OEBPS/toc.ncx', `<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${esc(title || 'كتاب')}</text></docTitle><navMap>${ncxNav}</navMap></ncx>`);
+  const imgMan = [...usedImgs.entries()].map(([bi, fn], i) => `<item id="img${i + 1}" href="${fn}" media-type="${MIME_E[blobs[bi].ext === 'jpg' ? 'jpg' : blobs[bi].ext]}"/>`).join('');
+  const chMan = chaps.map(c => `<item id="${c.id}" href="${c.id}.xhtml" media-type="application/xhtml+xml"/>`).join('');
+  const spine = chaps.map(c => `<itemref idref="${c.id}"/>`).join('');
+  const mod = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="uid" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${uid}</dc:identifier><dc:title>${esc(title || 'كتاب')}</dc:title><dc:language>${escAttr(xmlLang)}</dc:language><dc:creator>AkamiEven</dc:creator><meta property="dcterms:modified">${mod}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>${chMan}${imgMan}</manifest><spine toc="ncx" page-progression-direction="${dir}">${spine}</spine></package>`);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
+  if (returnBlob) return blob;
+  save(blob, fileName);
+}
+async function buildTranslationEpubBlob() {
+  const rtl = $('rtl').checked; NOTES = []; SEEN = new Set();
+  const list = detectChapters(fullParagraphsImg()), items = [];
+  list.forEach(p => {
+    const im = p.match(IMG_LOOSE);
+    if (im) { items.push({ img: +im[1] }); return; }
+    const plain = p.replace(NOTE_RE, '').trim();
+    const hm = plain.match(/^(#{1,3})\s+([\s\S]+)$/);
+    if (hm) items.push({ head: true, lv: hm[1].length, text: hm[2] });
+    else if (plain.length < 80 && HEAD.test(plain)) items.push({ head: true, lv: 1, text: plain });
+    else items.push({ segs: splitNotes(p) });
+  });
+  log(`تصدير epub: ${items.filter(x => x.head && x.lv === 1).length} عنواناً رئيسياً و${NOTES.length} شرحاً.`);
+  return await saveEpub(items, { title: outName(), rtl, lang: /عرب|arab/i.test($('lang').value) ? 'ar' : 'en', notes: NOTES, images: IMGS, blobs: BLOBS, fileName: outName() + '.epub', returnBlob: true });
+}
+$('dlEpub').addEventListener('click', async () => { const blob = await buildTranslationEpubBlob(); save(blob, outName() + '.epub'); });
+$('pfDlEpub').addEventListener('click', async () => { const blob = await buildTranslationEpubBlob(); save(blob, outName() + '.epub'); });
 
 /* ---------- اسم الملف الناتج ---------- */
 const safeName = n => (n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -1891,16 +2011,15 @@ $('trName').addEventListener('click', async () => {
   if (running) { $('status').textContent = 'انتظر حتى تتوقف الترجمة الجارية.'; return; }
   const lang = $('lang').value.trim() || 'العربية الفصحى';
   btn.disabled = true; $('status').textContent = 'جارٍ ترجمة الاسم…';
-  sysOverride = `Translate the given book title (taken from a file name) into ${lang}. Output ONLY the translated title on a single line, with no quotes or commentary.` +
+  const sys = `Translate the given book title (taken from a file name) into ${lang}. Output ONLY the translated title on a single line, with no quotes or commentary.` +
     (/عرب|arab/i.test(lang) ? ' Use the established Arabic title if the book is known, otherwise an elegant fusha title.' : '');
-  maxTries = 3; stopFlag = false;
   try {
-    const r = await callLLM(baseName.replace(/[_]+/g, ' ').trim(), null);
+    const r = await callLLM(baseName.replace(/[_]+/g, ' ').trim(), null, null, sys, { ...trCfg(), maxTries: 3, ignoreStop: true });
     if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
     $('outName').value = safeName(r.text.split('\n')[0].replace(/^["«»'\s]+|["«»'\s]+$/g, ''));
     $('status').textContent = 'تمت ترجمة الاسم، ويمكنك تعديله.';
   } catch (e) { $('status').textContent = e.message || 'تعذّرت ترجمة الاسم.'; }
-  finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
+  finally { btn.disabled = false; }
 });
 
 /* ---------- المسرد التلقائي ---------- */
@@ -1917,11 +2036,10 @@ $('autoGloss').addEventListener('click', async () => {
     for (let j = i * step; j < paras.length && len < per; j++) { sample += paras[j] + '\n\n'; len += paras[j].length; }
   }
   const lang = $('lang').value.trim() || 'العربية الفصحى';
-  sysOverride = `You build a translation glossary for a book. Read the excerpts and list the recurring proper names (people, places, organizations), titles, and special or invented terms that must be translated consistently into ${lang}. Output ONLY lines in the exact form "source = translation", at most 60 lines, no numbering, no commentary.` +
+  const sys = `You build a translation glossary for a book. Read the excerpts and list the recurring proper names (people, places, organizations), titles, and special or invented terms that must be translated consistently into ${lang}. Output ONLY lines in the exact form "source = translation", at most 60 lines, no numbering, no commentary.` +
     (/عرب|arab/i.test(lang) ? ' Use the established Arabic form of each name when one exists, otherwise a clear Arabic transliteration; give eloquent fusha equivalents for terms.' : '');
-  maxTries = 3; stopFlag = false;
   try {
-    const r = await callLLM(sample, null);
+    const r = await callLLM(sample, null, null, sys, { ...trCfg(), maxTries: 3, ignoreStop: true });
     if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
     const have = new Set($('gloss').value.split('\n').map(l => l.split('=')[0].trim().toLowerCase()).filter(Boolean));
     const add = r.text.split('\n').map(l => l.replace(/^[-*•\d.\s]+/, '').trim()).filter(l => /^.{1,80}\s=\s.{1,80}$/.test(l))
@@ -1931,7 +2049,7 @@ $('autoGloss').addEventListener('click', async () => {
     saveSettings(); saveGloss();
     info.textContent = `أُضيف ${add.length} مصطلحاً. راجعها وعدّل ما تشاء قبل البدء.`;
   } catch (e) { info.textContent = e.message || 'تعذّر الاستخراج.'; }
-  finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
+  finally { btn.disabled = false; }
 });
 
 /* ---------- كاشف الجودة ---------- */
@@ -2006,35 +2124,34 @@ $('mkGuide').addEventListener('click', async () => {
 4. Special entities and terms: for anything whose true nature is hidden until later, give explicit rules for how to refer to it in ${lang} before and after the reveal (grammatical gender, number, pronouns, word choice) so that the translation never gives the secret away early.
 5. Tone, style and recurring motifs.
 Be concrete and compact. Output only the guide.`;
-  btn.disabled = true; stopFlag = false; maxTries = 3;
+  const gCfg = { ...trCfg(), maxTries: 3, timeoutMs: 240000 };
+  btn.disabled = true; stopFlag = false;
   try {
     let text;
     if (blocks.length === 1) {
       info.textContent = 'جارٍ قراءة الكتاب كاملاً…';
-      sysOverride = finalSys;
-      const r = await callLLM(blocks[0], null);
+      const r = await callLLM(blocks[0], null, null, finalSys, gCfg);
       if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
       text = r.text;
     } else {
       const parts = [];
       for (let i = 0; i < blocks.length; i++) {
         info.textContent = `قراءة الجزء ${i + 1} من ${blocks.length}…`;
-        sysOverride = `You are reading part ${i + 1} of ${blocks.length} of a book, for a translator. Write detailed reading notes in ${out} (at most 1200 words): events in order (spoilers included), characters with their gender, secrets and twists and how the characters' beliefs differ from the truth, invented terms, and the tone. Output only the notes.`;
-        const r = await callLLM(blocks[i], null);
+        const partSys = `You are reading part ${i + 1} of ${blocks.length} of a book, for a translator. Write detailed reading notes in ${out} (at most 1200 words): events in order (spoilers included), characters with their gender, secrets and twists and how the characters' beliefs differ from the truth, invented terms, and the tone. Output only the notes.`;
+        const r = await callLLM(blocks[i], null, null, partSys, gCfg);
         if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
         parts.push(`### Part ${i + 1} of ${blocks.length}\n${r.text}`);
-        if (i < blocks.length - 1) await sleep(4000);
+        if (i < blocks.length - 1) await waitStop(4000);
       }
       info.textContent = 'جارٍ تركيب الدليل…';
-      sysOverride = finalSys + '\nThe input below is a set of detailed reading notes, in order, that together cover the whole book.';
-      const r = await callLLM(parts.join('\n\n'), null);
+      const r = await callLLM(parts.join('\n\n'), null, null, finalSys + '\nThe input below is a set of detailed reading notes, in order, that together cover the whole book.', gCfg);
       if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + r.reason + ')');
       text = r.text;
     }
     $('guide').value = text.trim(); saveGuide();
     info.textContent = 'جاهز. راجع الدليل وعدّله قبل بدء الترجمة.';
-  } catch (e) { info.textContent = (e.message || 'تعذّرت القراءة.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
-  finally { sysOverride = null; maxTries = Infinity; btn.disabled = false; }
+  } catch (e) { info.textContent = e instanceof Stopped ? 'أُوقفت القراءة.' : (e.message || 'تعذّرت القراءة.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
+  finally { btn.disabled = false; }
 });
 
 /* ---------- مراجعة المقاطع ---------- */
@@ -2060,23 +2177,23 @@ $('revTr').addEventListener('input', () => {
   const v = $('revTr').value;
   results[revIdx] = v.trim() ? v : null;
   saveProgress(); setProgress(results.filter(r => r !== null).length, chunks.length);
-  if (v.trim()) $('dlDocx').disabled = false;
+  if (v.trim()) { $('dlDocx').disabled = false; $('dlEpub').disabled = false; }
 });
 $('revRe').addEventListener('click', async () => {
   if (running || !chunks.length) return;
   if (!$('key').value.trim()) { $('revInfo').textContent = 'أدخل مفتاح API أولاً.'; return; }
   const i = revIdx, btn = $('revRe');
-  btn.disabled = true; $('revInfo').textContent = 'جارٍ إعادة الترجمة…'; maxTries = 3; stopFlag = false;
+  btn.disabled = true; $('revInfo').textContent = 'جارٍ إعادة الترجمة…'; stopFlag = false;
   try {
     curChunk = i;
     const ctx = i > 0 && results[i - 1] ? { src: chunks[i - 1].join('\n').slice(-500), tr: results[i - 1].slice(-500) } : null;
-    results[i] = await translateRobust(chunks[i], ctx);
+    results[i] = await translateRobust(chunks[i], ctx, { ...trCfg(), maxTries: 3 });
     saveProgress(); setProgress(results.filter(r => r !== null).length, chunks.length);
-    $('dlDocx').disabled = false;
+    $('dlDocx').disabled = false; $('dlEpub').disabled = false;
     if (revIdx === i) renderReview();
     $('revInfo').textContent = 'تمت إعادة الترجمة.';
   } catch (e) { $('revInfo').textContent = e.message || 'تعذّرت الإعادة.'; }
-  finally { maxTries = Infinity; curChunk = -1; btn.disabled = false; }
+  finally { curChunk = -1; btn.disabled = false; }
 });
 
 
@@ -2143,7 +2260,7 @@ function pfHead() {
   const n = results.filter(r => r !== null).length, d = [...PF.done].filter(i => results[i] != null).length;
   $('pfBook').textContent = chunks.length ? `${baseName}: ${n} مقطعاً مترجماً من ${chunks.length}، دُقّق منها ${d}.` : 'لم يُحمَّل كتاب بعد. ترجم كتاباً في قسم «ترجمة الكتب»، أو ارفع الأصل والترجمة من البطاقة أدناه.';
   const pct = n ? Math.round(d / n * 100) : 0; $('pfPct').textContent = pct + '%'; $('pfFill').style.width = pct + '%'; $('pdockFill').style.width = pct + '%';
-  $('pstart').disabled = !n || running; $('pfDl').disabled = !n;
+  $('pstart').disabled = !n || running; $('pfDl').disabled = !n; $('pfDlEpub').disabled = !n;
 }
 function proofSys(i, partial) {
   const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
@@ -2327,7 +2444,7 @@ async function proofRun(auto, only) {
     for (const i of todo) {
       if (stopFlag || trQueueStop || pqStopFlag) throw new Stopped();
       $('pfStatus').textContent = `تدقيق المقطع ${i + 1} من ${chunks.length}`;
-      if (n && delay) await sleep(delay);
+      if (n && delay) await waitStop(delay);
       const r = await proofChunk(i, only && PF.orig[i] != null ? PF.orig[i] : undefined);
       if (r.text) { if (PF.orig[i] == null) PF.orig[i] = results[i]; results[i] = r.text; delete PF.fail[i]; PF.done.add(i); pfSave(); pfRow(i); pfFailRow(i); }
       else { failed++; PF.fail[i] = r.err; pfFailRow(i); log(`تدقيق المقطع ${i + 1}: تُرك كما هو (${r.err}).`, 'warn'); }
@@ -2448,7 +2565,7 @@ $('pGuideClear').addEventListener('click', () => {
   $('pGuide').value = ''; $('guide').value = ''; saveGuide(); $('pGuideInfo').textContent = 'مُسح الدليل.';
 });
 async function pfCall(user, sys) {
-  const r = await callGemini(user, null, null, sys, pfCfg());
+  const r = await callGemini(user, null, null, sys, { ...pfCfg(), maxTries: 3, timeoutMs: 240000 });
   if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + (r.reason || r.status) + ')');
   return r.text;
 }
@@ -2504,7 +2621,7 @@ Be concrete and compact. Output only the guide.`;
       info.textContent = `قراءة الجزء ${i + 1} من ${blocks.length}…`;
       const sysPart = `You are reading part ${i + 1} of ${blocks.length} of a book, for a proofreader. Write detailed reading notes in ${out} (at most 1200 words): events in order (spoilers included), characters with their gender, secrets and twists and how the characters' beliefs differ from the truth, invented terms, how the main characters speak, and the tone. Output only the notes.`;
       parts.push(`### Part ${i + 1} of ${blocks.length}\n` + await pfCall(blocks[i], sysPart));
-      if (i < blocks.length - 1) await sleep(4000);
+      if (i < blocks.length - 1) await waitStop(4000);
     }
     info.textContent = 'جارٍ تركيب الدليل…';
     text = await pfCall(parts.join('\n\n'), finalSys + '\nThe input below is a set of detailed reading notes, in order, that together cover the whole book.');
@@ -2512,14 +2629,14 @@ Be concrete and compact. Output only the guide.`;
   $('guide').value = text.trim(); saveGuide(); pfSyncGG();
   info.textContent = 'جاهز. راجع الدليل وعدّله قبل بدء التدقيق.';
 }
-// تغليف مشترك: يمنع التزامن مع عملية أخرى ويحمي حالة السجل وعدد المحاولات
+// تغليف مشترك: يمنع التزامن مع عملية أخرى ويحمي حالة السجل
 async function pfPrepRun(btn, info, fn) {
   if (running || pqRunning || window.ocrRunning || window.pfPrepRunning) { info.textContent = 'انتظر حتى تنتهي العملية الجارية.'; return; }
   if (!chunks.length) { info.textContent = 'حمّل كتاباً أولاً (أو فعّل خيار التجهيز التلقائي في قائمة الملفات).'; return; }
   if (!pfKey()) { info.textContent = 'أدخل مفتاح API للتدقيق (أو مفتاح الترجمة) أولاً.'; return; }
-  btn.disabled = true; window.pfPrepRunning = true; const act = window.pfActive, mt = maxTries; window.pfActive = true; maxTries = 3; stopFlag = false;
-  try { await fn(); } catch (e) { info.textContent = (e.message || 'تعذّرت العملية.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
-  finally { window.pfPrepRunning = false; window.pfActive = act; maxTries = mt; btn.disabled = false; }
+  btn.disabled = true; window.pfPrepRunning = true; const act = window.pfActive; window.pfActive = true; stopFlag = false;
+  try { await fn(); } catch (e) { info.textContent = e instanceof Stopped ? 'أُوقفت العملية.' : (e.message || 'تعذّرت العملية.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
+  finally { window.pfPrepRunning = false; window.pfActive = act; btn.disabled = false; }
 }
 $('pAutoGloss').addEventListener('click', () => pfPrepRun($('pAutoGloss'), $('pGlossInfo'), pfMakeGloss));
 $('pMkGuide').addEventListener('click', () => {
@@ -2577,9 +2694,13 @@ async function libRender() {
   metas.sort((a, b) => (b.updated || 0) - (a.updated || 0));
   if (!metas.length) { box.innerHTML = '<div class="queueempty">لا توجد كتب محفوظة بعد.</div>'; return; }
   metas.forEach(m => {
+    const isOcr = m.kind === 'ocr';
     const row = document.createElement('div'); row.className = 'librow';
-    const t = document.createElement('b'); t.textContent = m.name + (m.ext ? '  ·  تدقيق من ملفات' : '') + (m.key === fileKey ? '  ·  مفتوح الآن' : '');
-    const i = document.createElement('small'); i.textContent = `${m.done}/${m.total} مقطعاً مترجماً · دُقّق ${m.proofDone || 0} · ${fmtSize(m.bytes || 0)} · ${new Date(m.updated || Date.now()).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })}`;
+    const t = document.createElement('b'); t.textContent = m.name + (isOcr ? '  ·  تفريغ PDF' : m.ext ? '  ·  تدقيق من ملفات' : '') + (m.key === fileKey || (isOcr && m.key === window.ocrActiveKey) ? '  ·  مفتوح الآن' : '');
+    const i = document.createElement('small');
+    i.textContent = isOcr
+      ? `${m.done}/${m.total} دفعة مفرَّغة` + (m.pages ? ` (${m.pages} صفحة)` : '') + ` · ${fmtSize(m.bytes || 0)} · ${new Date(m.updated || Date.now()).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })}`
+      : `${m.done}/${m.total} مقطعاً مترجماً · دُقّق ${m.proofDone || 0} · ${fmtSize(m.bytes || 0)} · ${new Date(m.updated || Date.now()).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })}`;
     const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (m.total ? Math.round(m.done / m.total * 100) : 0) + '%'; bar.appendChild(f);
     const bt = document.createElement('div'); bt.className = 'btns';
     const ex = document.createElement('button'), cl = document.createElement('button');
@@ -2587,11 +2708,11 @@ async function libRender() {
     ex.addEventListener('click', async () => {
       const v = await DB.get(m.key); if (!v) return;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, name: m.key, ...v })], { type: 'application/json' }));
-      a.download = (m.name || 'book').replace(/\.[^.]+$/, '') + '-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      a.download = (m.name || 'book').replace(/\.[^.]+$/, '') + (isOcr ? '-ocr-progress.json' : '-progress.json'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
     cl.addEventListener('click', async () => {
-      if (running && m.key === fileKey) { alert('الكتاب قيد التشغيل الآن؛ أوقفه أولاً.'); return; }
-      if (!confirm(`سيُمسح كل ما حُفظ لكتاب «${m.name}» (الترجمة والتدقيق والمسرد والدليل). يُنصح بحفظ ملف الاستكمال أولاً. متابعة؟`)) return;
+      if ((running && m.key === fileKey) || (window.ocrRunning && m.key === window.ocrActiveKey)) { alert('الكتاب قيد التشغيل الآن؛ أوقفه أولاً.'); return; }
+      if (!confirm(`سيُمسح كل ما حُفظ لـ «${m.name}». يُنصح بحفظ ملف الاستكمال أولاً. متابعة؟`)) return;
       await libDelete(m.key); libRender();
     });
     bt.append(ex, cl); row.append(t, i, bar, bt); box.appendChild(row);
@@ -2599,8 +2720,9 @@ async function libRender() {
 }
 async function libDelete(key) {
   clearTimeout(spTimer);
-  try { await DB.del(key); await DB.del('meta:' + key); localStorage.removeItem('bt_gloss:' + key); localStorage.removeItem('bt_guide:' + key); } catch (e) {}
-  if (key === fileKey) { results = []; chunks = []; failedParas = 0; PF.key = null; pfHead(); setProgress(0, 1); $('dlDocx').disabled = true; $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…'; }
+  try { await DB.del(key); await DB.del('meta:' + key); localStorage.removeItem(key); localStorage.removeItem('bt_gloss:' + key); localStorage.removeItem('bt_guide:' + key); } catch (e) {}
+  if (key === fileKey) { results = []; chunks = []; failedParas = 0; PF.key = null; pfHead(); setProgress(0, 1); $('dlDocx').disabled = true; $('dlEpub').disabled = true; $('status').textContent = paras.length ? 'جاهز.' : 'في انتظار ملف…'; }
+  if (window.ocrOnLibDelete) window.ocrOnLibDelete(key);
 }
 function openLib() { $('libPanel').hidden = false; libRender(); }
 $('libClose').addEventListener('click', () => $('libPanel').hidden = true);
@@ -2638,7 +2760,8 @@ try {
 (() => {
   const dr = $('drawer'), sc = $('scrim'), H = document.querySelector('.top h1'), P = document.querySelector('.top p');
   const ocrOn = () => !$('viewOcr').hidden;
-  const curTab = () => !$('viewProof').hidden ? 'proof' : (ocrOn() ? 'ocr' : 'tr');
+  const proofOn = () => !$('viewProof').hidden;
+  const curTab = () => proofOn() ? 'proof' : (ocrOn() ? 'ocr' : 'tr');
   const sync = () => dr.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab()));
   const brand = () => { H.textContent = 'مترجم كتب'; P.textContent = 'AkamiEven'; };
   const openD = o => { if (o) sync(); dr.classList.toggle('open', o); sc.hidden = !o; $('menuBtn').setAttribute('aria-expanded', o); };
@@ -2648,7 +2771,11 @@ try {
   dr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) $({ ocr: 'tabOcr', proof: 'tabProof', tr: 'tabTr' }[b.dataset.tab]).click();
-    if (b.dataset.go) { const el = document.querySelector((ocrOn() ? '#viewOcr' : '#viewTr') + ' .' + b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (b.dataset.go) {
+      const root = proofOn() ? '#viewProof' : ocrOn() ? '#viewOcr' : '#viewTr';
+      const el = document.querySelector(root + ' .' + b.dataset.go);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     if (b.id === 'goLib') openLib();
     if (b.id === 'goTop') window.scrollTo({ top: 0, behavior: 'smooth' });
     openD(false);
@@ -2656,10 +2783,10 @@ try {
   ['tabTr', 'tabOcr', 'tabProof'].forEach(id => $(id).addEventListener('click', () => setTimeout(brand, 0)));
   window.addEventListener('load', () => {
     brand();
-    if (window.OCR_VER !== 5) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
+    if (window.OCR_VER !== 6) { const m = 'ملف ocr.js قديم أو غير مرفوع. ارفع النسخة الجديدة ثم أعد تحميل الصفحة بقوة (أو امسح بيانات الموقع).'; log(m, 'err'); $('ostatus').textContent = m; }
   });
 })();
 </script>
-<script src="ocr.js?v=5"></script>
+<script src="ocr.js?v=6"></script>
 </body>
 </html>

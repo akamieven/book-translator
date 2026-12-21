@@ -1,11 +1,12 @@
-window.OCR_VER = 5;
-/* تفريغ PDF: صفحات → صور → Gemini → نص نظيف → DOCX
-   صفحة مستقلة بإعداداتها؛ تستعمل من index.html الدوال العامة فقط: $ log callGemini waitStop save esc pXml notesXml saveDocx num HEAD detectChapters safeName modelIds exhausted DEFAULT_CHAIN */
+window.OCR_VER = 6;
+/* تفريغ PDF: صفحات → صور → Gemini → نص نظيف → DOCX / EPUB
+   صفحة مستقلة بإعداداتها؛ تستعمل من index.html الدوال العامة فقط: $ log callGemini waitStop save esc pXml notesXml saveDocx saveEpub num HEAD detectChapters safeName modelIds exhausted DEFAULT_CHAIN DB metaOf */
 (() => {
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-let pdf = null, pdfKey = '', pdfBase = 'book', raw = [], rawSig = '', plan = [], orun = false;
+let pdf = null, pdfKey = '', pdfBase = 'book', raw = [], rawSig = '', plan = [], orun = false, manualPrev = null;
 const nz = id => parseInt($(id).value, 10) || 0;
 const ostat = t => { $('ostatus').textContent = t; };
+const ocrKey = () => $('okey').value.trim() || $('key').value.trim();
 
 /* ---------- التبديل بين الأداتين ---------- */
 function tab(v) {
@@ -20,12 +21,17 @@ function tab(v) {
 }
 $('tabTr').addEventListener('click', () => tab('tr'));
 $('tabOcr').addEventListener('click', () => tab('ocr'));
+$('oeye').addEventListener('click', () => {
+  const k = $('okey'), show = k.type === 'password';
+  k.type = show ? 'text' : 'password'; $('oeye').textContent = show ? 'إخفاء' : 'إظهار';
+});
 
 /* ---------- إعدادات مستقلة لهذه الصفحة ---------- */
 const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(Boolean);
 const ocfg = () => ({
-  key: $('okey').value.trim(), model: $('omodel').value || modelIds()[0], think: $('othink').value,
-  maxout: parseInt($('omaxout').value, 10) || 32768, temp: NaN, safe: $('osafe').checked, auto: $('oauto').checked, chain: lines('ochain')
+  key: ocrKey(), model: $('omodel').value || modelIds()[0], think: $('othink').value,
+  maxout: parseInt($('omaxout').value, 10) || 32768, temp: NaN, safe: $('osafe').checked, auto: $('oauto').checked, chain: lines('ochain'),
+  timeoutMs: 180000
 });
 function renderOcrModels() {
   const o = $('omodel'), cur = o.value; o.innerHTML = '';
@@ -82,7 +88,15 @@ function findOpener(px, w, h) {
   return ok ? a : null;
 }
 async function pageImg(i, scale) {
-  const pg = await pdf.getPage(i), vp = pg.getViewport({ scale });
+  const pg = await pdf.getPage(i), vp1 = pg.getViewport({ scale: 1 });
+  // سقف آمن لأبعاد الصورة لتجنّب امتلاء ذاكرة Safari/WebView على الهواتف
+  const MAX_SIDE = 2200, MAX_AREA = 4200000;
+  let effScale = scale;
+  const maxDim = Math.max(vp1.width * effScale, vp1.height * effScale);
+  if (maxDim > MAX_SIDE) effScale *= MAX_SIDE / maxDim;
+  const area = vp1.width * vp1.height * effScale * effScale;
+  if (area > MAX_AREA) effScale *= Math.sqrt(MAX_AREA / area);
+  const vp = pg.getViewport({ scale: effScale });
   const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
   const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: cx, viewport: vp }).promise;
@@ -110,11 +124,19 @@ async function loadOcrPdf(f) {
     await loadPdfjs();
     pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
     pdfBase = f.name.replace(/\.[^.]+$/, ''); pdfKey = 'ocr:' + f.name + ':' + f.size;
+    window.ocrActiveKey = pdfKey;
     $('ofileName').textContent = f.name; $('oname').value = ''; $('oto').value = 0;
-    raw = []; rawSig = ''; plan = [];
+    raw = []; rawSig = ''; plan = []; manualPrev = null;
     try {
-      const sv = JSON.parse(localStorage.getItem(pdfKey) || 'null');
-      if (sv && Array.isArray(sv.raw)) { raw = sv.raw; rawSig = sv.sig; const [a, b, c] = sv.sig.split('-'); $('ofrom').value = a; $('oto').value = b; $('oper').value = c; plan = mkPlan(+a, +b, +c); }
+      let sv = await DB.get(pdfKey);
+      if (!sv) {
+        const l = localStorage.getItem(pdfKey);
+        if (l) { sv = JSON.parse(l); if (sv && Array.isArray(sv.raw)) { localStorage.removeItem(pdfKey); } }
+      }
+      if (sv && Array.isArray(sv.raw)) {
+        raw = sv.raw; rawSig = sv.sig; manualPrev = typeof sv.manual === 'string' ? sv.manual : null;
+        const [a, b, c] = sv.sig.split('-'); $('ofrom').value = a; $('oto').value = b; $('oper').value = c; plan = mkPlan(+a, +b, +c);
+      }
     } catch (e2) {}
     const done = raw.filter(x => x !== null).length;
     $('ofileInfo').textContent = `${pdf.numPages} صفحة.` + (done ? ` استُعيد تقدم محفوظ (${done} دفعة).` : '');
@@ -223,24 +245,49 @@ function fullText() {
   }).filter(l => l && !/^[\s\-–—_.*•=~·|\[\]()]*[0-9٠-٩]*[\s\-–—_.*•=~·|\[\]()]*$/.test(l));
   return fixHeads(ps).join('\n\n');
 }
-function refresh() {
-  const t = fullText(), dn = raw.filter(x => x !== null).length, tot = plan.length || raw.length || 1;
+function refresh(forceRaw = false) {
+  const dn = raw.filter(x => x !== null).length, tot = plan.length || raw.length || 1;
+  if (forceRaw) manualPrev = null;
+  const t = (!forceRaw && manualPrev !== null) ? manualPrev : fullText();
   $('oprev').value = t;
-  $('odocx').disabled = !t.trim();
+  const empty = !t.trim();
+  $('odocx').disabled = empty; $('oepub').disabled = empty;
   const p = Math.round(dn / tot * 100);
   $('ofill').style.width = $('odockFill').style.width = p + '%'; $('opct').textContent = p + '%';
 }
-const saveRaw = () => { try { localStorage.setItem(pdfKey, JSON.stringify({ sig: rawSig, raw })); } catch (e) { log('تعذّر حفظ التقدم تلقائياً.', 'warn'); } };
+let ocrSaveTimer = null;
+async function flushRaw() {
+  if (!pdfKey || (!raw.length && manualPrev === null)) return;
+  const rec = { kind: 'ocr', name: $('ofileName').textContent || pdfBase, pages: pdf ? pdf.numPages : 0, sig: rawSig, raw, manual: manualPrev, updated: Date.now() };
+  try { await DB.set(pdfKey, rec); await DB.set('meta:' + pdfKey, metaOf(pdfKey, rec)); }
+  catch (e) { log('تعذّر حفظ التقدم تلقائياً في مخزن المتصفح.', 'warn'); }
+}
+const saveRaw = () => { clearTimeout(ocrSaveTimer); ocrSaveTimer = setTimeout(flushRaw, 200); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ocrSaveTimer) { clearTimeout(ocrSaveTimer); flushRaw(); } });
+$('oprev').addEventListener('input', () => {
+  if (!pdfKey || orun) return;
+  manualPrev = $('oprev').value;
+  const empty = !manualPrev.trim();
+  $('odocx').disabled = empty; $('oepub').disabled = empty;
+  saveRaw();
+});
+window.ocrOnLibDelete = key => {
+  if (key !== pdfKey) return;
+  clearTimeout(ocrSaveTimer);
+  raw = []; rawSig = ''; plan = []; manualPrev = null; refresh(true); renderQc(); ostat(pdf ? 'جاهز.' : 'في انتظار ملف…');
+};
 const paragraphs = () => $('oprev').value.replace(/\{\{[\s\S]*?\}\}/g, m => m.replace(/\s*\n+\s*/g, ' ')).split(/\n+/).map(s => s.trim()).filter(Boolean);
 
 /* ---------- التشغيل ---------- */
 async function startOcrProcessing(fromQueue = false) {
   if (orun || !pdf || (window.bookQueueRunning && !fromQueue)) return;
   if (running) { log('انتظر حتى تتوقف الترجمة الجارية.', 'warn'); return; }
-  if (!$('okey').value.trim()) { log('أدخل مفتاح API أولاً.', 'err'); return; }
+  if (!ocrKey()) { log('أدخل مفتاح API (أو مفتاح الترجمة) أولاً.', 'err'); return; }
   const [a, b, per] = range(), sig = [a, b, per].join('-');
   plan = mkPlan(a, b, per);
   if (rawSig !== sig || raw.length !== plan.length) { raw = new Array(plan.length).fill(null); rawSig = sig; }
+  const willFetch = raw.some(x => x === null);
+  if (!fromQueue && willFetch && manualPrev !== null && !confirm('لديك تعديلات يدوية محفوظة في المعاينة. متابعة التفريغ ستعيد بناء المعاينة من الدفعات. متابعة؟')) return;
   orun = window.ocrRunning = true; stopFlag = false; keepAwake(true);
   $('ostart').disabled = true; $('ostop').disabled = false; $('oprev').readOnly = true;
   const scale = parseFloat($('oscale').value) || 2, delay = (parseFloat($('odelay').value) || 0) * 1000;
@@ -256,7 +303,7 @@ async function startOcrProcessing(fromQueue = false) {
       const imgs = []; for (let p = plan[i][0]; p <= plan[i][1]; p++) imgs.push(await pageImg(p, scale));
       const tail = i > 0 && raw[i - 1] ? raw[i - 1].replace(/<<CONT>>/g, '').slice(-400) : '';
       raw[i] = await ocrChapters(imgs, tail);
-      saveRaw(); n0++; refresh(); renderQc();
+      manualPrev = null; saveRaw(); n0++; refresh(true); renderQc();
       const batchIssues = qcBatch(i);
       if (batchIssues.length) log(`⚠ الدفعة ${i + 1} تحتاج مراجعة: ${batchIssues.join('، ')}`, 'warn');
       else log(`✓ اجتازت الدفعة ${i + 1} فحص السلامة الأولي.`);
@@ -270,7 +317,7 @@ async function startOcrProcessing(fromQueue = false) {
     if (e instanceof Stopped) { ostat('أُوقف. اضغط ابدأ للمتابعة من حيث توقف.'); log('أُوقف.', 'warn'); }
     else { ostat('توقف بسبب خطأ.'); log(e.message, 'err'); }
   } finally {
-    orun = window.ocrRunning = false; if (!window.bookQueueRunning) keepAwake(false); $('ostart').disabled = false; $('ostop').disabled = true; $('oprev').readOnly = false; refresh();
+    orun = window.ocrRunning = false; if (!window.bookQueueRunning) keepAwake(false); $('ostart').disabled = false; $('ostop').disabled = true; $('oprev').readOnly = false; refresh(false);
   }
 }
 $('ostart').addEventListener('click', () => startOcrProcessing(false));
@@ -279,15 +326,17 @@ window.ocrIsRunning = () => orun;
 $('ostop').addEventListener('click', () => { stopFlag = true; $('ostop').disabled = true; });
 $('oreset').addEventListener('click', () => {
   if (orun || window.bookQueueRunning || !confirm('سيُمسح التقدم المحفوظ لهذا الملف. متابعة؟')) return;
+  clearTimeout(ocrSaveTimer);
   try { localStorage.removeItem(pdfKey); } catch (e) {}
-  raw = []; rawSig = ''; plan = []; refresh(); renderQc(); ostat(pdf ? 'جاهز.' : 'في انتظار ملف…');
+  DB.del(pdfKey).catch(() => {}); DB.del('meta:' + pdfKey).catch(() => {});
+  raw = []; rawSig = ''; plan = []; manualPrev = null; refresh(true); renderQc(); ostat(pdf ? 'جاهز.' : 'في انتظار ملف…');
 });
 /* ---------- ملف الاستكمال (يحفظ التقدم والإعدادات خارج المتصفح) ---------- */
 $('osaveProg').addEventListener('click', () => {
   if (!pdf || !raw.some(x => x !== null && x !== undefined)) { ostat('لا يوجد تقدم لحفظه بعد.'); return; }
   const st = {}; OSET.forEach(id => { const e = $(id); st[id] = e.type === 'checkbox' ? e.checked : e.value; });
   st.oname = $('oname').value;
-  save(new Blob([JSON.stringify({ v: 1, kind: 'ocr', name: pdfKey, pages: pdf.numPages, sig: rawSig, raw, settings: st })], { type: 'application/json' }), pdfBase + '-ocr-progress.json');
+  save(new Blob([JSON.stringify({ v: 1, kind: 'ocr', name: pdfKey, pages: pdf.numPages, sig: rawSig, raw, manual: manualPrev, settings: st })], { type: 'application/json' }), pdfBase + '-ocr-progress.json');
   log('حُفظ ملف الاستكمال. احتفظ به مع ملف PDF الأصلي.');
 });
 $('oloadProg').addEventListener('click', () => $('oprogFile').click());
@@ -308,8 +357,8 @@ $('oprogFile').addEventListener('change', async e => {
       else el.value = o[id];
     });
     $('ofrom').value = a; $('oto').value = b; $('oper').value = c;
-    raw = sv.raw; rawSig = sv.sig; plan = mkPlan(a, b, c);
-    osave(); saveRaw(); refresh(); renderQc();
+    raw = sv.raw; rawSig = sv.sig; manualPrev = typeof sv.manual === 'string' ? sv.manual : null; plan = mkPlan(a, b, c);
+    osave(); await flushRaw(); refresh(false); renderQc();
     const n = raw.filter(x => x !== null && x !== undefined).length;
     ostat(`استُعيد التقدم (${n} من ${plan.length} دفعة). اضغط ابدأ للمتابعة.`);
     log(`استُعيد التقدم من الملف: ${n}/${plan.length}.`);
@@ -333,7 +382,7 @@ const noNote = s => s.replace(/\{\{[\s\S]*?\}\}/g, '').trim();
 const outBase = () => safeName($('oname').value) || pdfBase + '_text';
 const headOf = p => { const h = noNote(p).match(/^(#{1,3})\s+([\s\S]+)$/); return h ? { lv: h[1].length, t: h[2] } : null; };
 
-/* ---------- DOCX ---------- */
+/* ---------- DOCX / EPUB ---------- */
 async function buildOcrDocxBlob() {
   const rtl = $('ortl').checked, heads = []; NOTES = []; EXP_IMGS = new Map(); imgSeq = 0;
   const add = (text, lv) => { heads.push({ lv, text, n: heads.length + 1 }); return heads.length; };
@@ -349,7 +398,19 @@ async function buildOcrDocxBlob() {
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   return await saveDocx(body, rtl, outBase() + '.docx', true);
 }
+async function buildOcrEpubBlob() {
+  const rtl = $('ortl').checked; NOTES = [];
+  const L = detectChapters(paragraphs()), items = [];
+  L.forEach(p => {
+    const h = headOf(p);
+    if (h) items.push({ head: true, lv: h.lv, text: h.t });
+    else items.push({ segs: segs(p) });
+  });
+  log(`تصدير epub: ${items.filter(x => x.head && x.lv === 1).length} عنواناً رئيسياً و${NOTES.length} شرحاً.`);
+  return await saveEpub(items, { title: outBase(), rtl, lang: rtl ? 'ar' : 'en', notes: NOTES, fileName: outBase() + '.epub', returnBlob: true });
+}
 $('odocx').addEventListener('click', async () => { const blob = await buildOcrDocxBlob(); save(blob, outBase() + '.docx'); });
+$('oepub').addEventListener('click', async () => { const blob = await buildOcrEpubBlob(); save(blob, outBase() + '.epub'); });
 
 /* ---------- قائمة انتظار التفريغ ---------- */
 const ocrQueue = [];
@@ -376,8 +437,8 @@ function addOcrQueueFiles(files) {
   });
   renderOcrQueue(); $('ocrQueueStatus').textContent = `${ocrQueue.length} ملف PDF في القائمة.`;
 }
-$('ocrQueueAdd').addEventListener('click', () => { const inp = $('ocrQueueFiles'); addOcrQueueFiles(inp.files); inp.value = ''; $('ocrQueueAdd').textContent = 'إضافة إلى القائمة'; });
-$('ocrQueueFiles').addEventListener('change', e => { $('ocrQueueAdd').textContent = e.target.files.length ? `إضافة ${e.target.files.length} ملف` : 'إضافة إلى القائمة'; });
+$('ocrQueueAdd').addEventListener('click', () => { const inp = $('ocrQueueFiles'); if (inp.files.length) { addOcrQueueFiles(inp.files); inp.value = ''; } else inp.click(); });
+$('ocrQueueFiles').addEventListener('change', e => { if (e.target.files.length) { addOcrQueueFiles(e.target.files); e.target.value = ''; } });
 $('ocrQueueClear').addEventListener('click', () => {
   if (ocrQueueRunning) return;
   ocrQueue.forEach(x => { if (x.url) URL.revokeObjectURL(x.url); }); ocrQueue.length = 0; renderOcrQueue(); $('ocrQueueStatus').textContent = 'مُسحت القائمة.';
@@ -387,7 +448,7 @@ $('ocrQueueStart').addEventListener('click', async () => {
   if (ocrQueueRunning || orun || running || window.bookQueueRunning) return;
   const pending = ocrQueue.filter(x => !x.url);
   if (!pending.length) { $('ocrQueueStatus').textContent = 'لا توجد ملفات تنتظر المعالجة.'; return; }
-  if (!$('okey').value.trim()) { $('ocrQueueStatus').textContent = 'أدخل مفتاح API أولاً.'; return; }
+  if (!ocrKey()) { $('ocrQueueStatus').textContent = 'أدخل مفتاح API (أو مفتاح الترجمة) أولاً.'; return; }
   ocrQueueRunning = true; window.bookQueueRunning = true; ocrQueueStop = false; $('ocrQueueStart').disabled = true; $('ocrQueueStop').disabled = false; keepAwake(true);
   let done = 0;
   try {
