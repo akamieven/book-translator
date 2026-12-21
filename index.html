@@ -1651,11 +1651,11 @@ async function buildTranslationDocxBlob(small = false) {
     if (hm) { const c1 = hm[1].length === 1; if (c1 && !started && isChapHead(hm[2])) started = true; isStart = c1 && isChapHead(hm[2]); x = pXml(hm[2], { rtl, head: true, lv: hm[1].length, pb: c1 && started, bm: add(hm[2], hm[1].length) }); }
     else if (plain.length < 80 && HEAD.test(plain)) { const pbH = /^(الفصل|الباب|الجزء)/.test(plain); if (pbH) started = true; isStart = pbH; x = pXml(plain, { rtl, head: true, lv: 1, pb: pbH, bm: add(plain, 1) }); }
     else { isStart = plain.length >= 80; x = pXml(p, { rtl, notes: true }); }
-    if (brandPending && isStart) { brandPending = false; x = smallBrandXml() + x; }
+    if (brandPending) { brandPending = false; x = smallBrandXml() + x; }   // قبل أول نص (العنوان) أي بعد صور الغلاف مباشرة
     return x;
   }).join('');
-  body = (small ? '' : brandXml()) + body;
   if (small && brandPending) body = smallBrandXml() + body;
+  body = brandXml() + body;   // الاسم الكبير على الغلاف دائماً؛ وفي الملف المدقَّق يُضاف اسم صغير قبل القصة أيضاً
   if (NOTES.length) body += notesXml(rtl, add('الشروحات', 1));
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   return await saveDocx(body, rtl, outName() + '.docx', true);
