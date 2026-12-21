@@ -208,9 +208,9 @@ h1{font-size:2.3rem}
     <b>قائمة انتظار الترجمة</b>
     <label class="drop" for="queueFiles" style="margin-top:10px"><b>اختر عدة كتب لإضافتها إلى القائمة</b><span>docx · epub · txt · md</span></label>
     <input type="file" id="queueFiles" accept=".docx,.epub,.txt,.md" multiple hidden>
-    <label><input type="checkbox" id="queueAutoPrep" checked> لكل كتاب: استخرج مسرداً تلقائياً، واقرأ الكتاب وأنشئ دليل المترجم قبل الترجمة</label>
+    <label><input type="checkbox" id="queueAutoPrep" checked> لكل كتاب (قائمة أو كتاب واحد): استخرج مسرداً تلقائياً، واقرأ الكتاب وأنشئ دليل المترجم قبل الترجمة (إن كانا فارغين)</label>
     <label><input type="checkbox" id="queueAutoTitle" checked> ترجم اسم كل كتاب تلقائياً عند إضافته (ويمكنك تعديل أي اسم بنفسك)</label>
-    <label><input type="checkbox" id="queueAutoProof"> دقّق الترجمة تلقائياً بعد انتهاء كل كتاب (يستهلك طلبات إضافية)</label>
+    <label><input type="checkbox" id="queueAutoProof" checked> دقّق الترجمة تلقائياً بعد انتهاء كل كتاب (قائمة أو كتاب واحد) بنفس خطوات صفحة التدقيق (يستهلك طلبات إضافية)</label>
     <div class="hint">تُعالَج الكتب بالتتابع، ويُنشأ ملف DOCX مستقل لكل كتاب. إعداد المسرد والدليل اختياري ويمكن إيقافه من المربع أعلاه.</div>
     <div class="queuebuttons"><button type="button" class="sec" id="queueAdd">إضافة إلى القائمة</button><button type="button" id="queueStart">ابدأ قائمة الترجمة</button><button type="button" class="sec" id="queueStop" disabled>إيقاف القائمة</button><button type="button" class="sec" id="queueNames">ترجمة الأسماء</button><button type="button" class="sec" id="queueClear">مسح القائمة</button></div>
     <div class="hint" id="queueStatus">لم تُضف كتب بعد.</div>
@@ -472,6 +472,17 @@ h1{font-size:2.3rem}
     </details>
     <div class="btns"><button type="button" class="sec" id="pfReset">إعادة تدقيق كل المقاطع</button></div>
   </section>
+  <section class="card c-set"><h2>المسرد وقراءة الكتاب (للتدقيق)</h2>
+    <div class="hint" style="margin:0 0 8px">يفهم النموذج عمله أفضل إذا جُهِّز له سياق الكتاب قبل التدقيق: المسرد يثبّت كتابة الأسماء والمصطلحات في كل المقاطع، ودليل القراءة يعرّفه بالحبكة والمفاجآت والشخصيات ونبرة الأسلوب ومواضع الخطأ المحتملة. كلاهما يُرفَق تلقائياً مع كل مقطع، وهو محفوظ لكل كتاب على حدة، ويمكنك تعديله بيدك.</div>
+    <label for="pGloss">مسرد المصطلحات (سطر لكل مصطلح: الأصل = الترجمة)</label>
+    <textarea id="pGloss" autocomplete="off" placeholder="Squirrel = سكويرل&#10;ironhorn = ذو القرن الحديدي"></textarea>
+    <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="pAutoGloss" style="flex:1">استخراج مسرد من الأصل والترجمة</button><button type="button" class="sec" id="pGlossClear">مسح المسرد</button></div>
+    <div class="hint" id="pGlossInfo">يقرأ عيّنات من الأصل ومن الترجمة الحالية معاً، فيثبّت لكل اسم ومصطلح صيغة واحدة، ويلتقط ما كُتب بصيغتين مختلفتين. يعمل بعد تحميل كتاب.</div>
+    <label for="pGuide" style="margin-top:12px">دليل القراءة (يُرفق مع كل مقطع)</label>
+    <textarea id="pGuide" autocomplete="off" style="min-height:150px" placeholder="يُنشأ تلقائياً بقراءة الأصل كاملاً، أو اكتب ملاحظاتك بنفسك."></textarea>
+    <div class="btns" style="margin-top:8px"><button type="button" class="sec" id="pMkGuide" style="flex:1">اقرأ الأصل كاملاً وأنشئ الدليل</button><button type="button" class="sec" id="pGuideClear">مسح الدليل</button></div>
+    <div class="hint" id="pGuideInfo">يقرأ النموذج الأصل كله مرة واحدة ويكتب ملخص الحبكة والمفاجآت والشخصيات وقواعد الإشارة إلى ما يُخفى سرّه، وقائمة بما يكثر الخطأ فيه عند الترجمة. محفوظ لكل كتاب على حدة.</div>
+  </section>
   <section class="card c-set"><h2>اتصال التدقيق ونماذجه</h2>
     <div class="hint" style="margin:0 0 10px">إعدادات مستقلة عن قسم الترجمة: المفتاح والنماذج وترتيبها وحصتها وسجل العمليات. إن تُرك المفتاح فارغاً استُعمل مفتاح قسم الترجمة.</div>
     <label for="pkey">مفتاح API للتدقيق</label>
@@ -501,6 +512,7 @@ h1{font-size:2.3rem}
     </div>
     <input type="file" id="pqSrc" accept=".docx,.epub,.txt,.md" multiple hidden><input type="file" id="pqTr" accept=".docx,.epub,.txt,.md" multiple hidden>
     <div class="queuelist" id="pqList"><div class="queueempty">لم تُرفع ملفات بعد.</div></div>
+    <label><input type="checkbox" id="pqAutoPrep" checked> لكل ملف أو كتاب: استخرج مسرداً واقرأ الأصل وأنشئ الدليل قبل التدقيق (إن كانا فارغين)</label>
     <div class="queuebuttons"><button type="button" id="pqStart">ابدأ تدقيق القائمة</button><button type="button" class="sec" id="pqStop" disabled>إيقاف</button><button type="button" class="sec" id="pqClear">مسح القائمة</button></div>
     <div class="hint" id="pqStatus">يُنشأ ملف DOCX مدقَّق لكل كتاب، وتظهر تعديلاته في قائمة «التعديلات».</div>
   </section>
@@ -1411,7 +1423,7 @@ $('reset').addEventListener('click', () => {
 });
 
 /* ---------- التشغيل ---------- */
-$('start').addEventListener('click', async () => {
+async function startCore() {
   if (window.bookQueueRunning && !window.queueSyntheticStart) {
     $('status').textContent = 'قائمة الكتب تعمل تلقائياً؛ سينتقل التطبيق إلى الكتاب التالي دون الضغط على هذا الزر.';
     return;
@@ -1458,7 +1470,28 @@ $('start').addEventListener('click', async () => {
   } finally {
     running = false; curChunk = -1; if (!window.bookQueueRunning) keepAwake(false); $('start').disabled = false; $('stop').disabled = true;
   }
-});
+}
+/* كتاب واحد (خارج القائمة): تجهيز المسرد والدليل قبل الترجمة، ثم التدقيق بخطوات صفحة التدقيق بعد اكتمالها */
+async function onStartClick() {
+  if (window.bookQueueRunning || window.queueSyntheticStart || running || window.ocrRunning || window.pfPrepRunning || window.autoFlowBusy || !paras.length || !$('key').value.trim()) return startCore();
+  window.autoFlowBusy = true; $('start').disabled = true; stopFlag = false;
+  try {
+    if ($('queueAutoPrep').checked) {
+      if (!$('gloss').value.trim()) { $('status').textContent = 'استخراج المسرد تلقائياً…'; const gi = await runQueuePrep('autoGloss', 'glossInfo'); if (/تعذّر|رفض|أدخل|فشل/i.test(gi)) log('المسرد: ' + gi.slice(0, 120), 'warn'); }
+      if (!$('guide').value.trim()) { $('status').textContent = 'قراءة الكتاب وإنشاء الدليل تلقائياً…'; const di = await runQueuePrep('mkGuide', 'guideInfo'); if (/تعذّر|رفض|أدخل|فشل|تجاوز/i.test(di)) log('الدليل: ' + di.slice(0, 120), 'warn'); }
+    }
+    await startCore();
+    const complete = chunks.length > 0 && results.length === chunks.length && results.every(r => r !== null);
+    if (complete && !stopFlag && $('queueAutoProof').checked) {
+      $('status').textContent = 'اكتملت الترجمة. يبدأ التدقيق تلقائياً…';
+      const bad = await pfEnsurePrep($('status'));
+      if (bad.length) log(bad.join('، ') + ' — يُدقَّق الكتاب دونهما.', 'warn');
+      const ok = await proofRun(true);
+      $('status').textContent = ok ? 'اكتملت الترجمة والتدقيق. يمكنك تنزيل الملف.' : ($('pfStatus').textContent || 'توقف التدقيق.');
+    }
+  } finally { window.autoFlowBusy = false; $('start').disabled = false; }
+}
+$('start').addEventListener('click', onStartClick);
 
 $('stop').addEventListener('click', () => { stopFlag = true; $('stop').disabled = true; });
 
@@ -1627,7 +1660,7 @@ async function buildTranslationDocxBlob(small = false) {
   log(`تصدير docx: ${heads.filter(h => h.lv === 1).length} عنواناً رئيسياً (Heading 1) و${NOTES.length} شرحاً.`);
   return await saveDocx(body, rtl, outName() + '.docx', true);
 }
-$('dlDocx').addEventListener('click', async () => { const blob = await buildTranslationDocxBlob(); save(blob, outName() + '.docx'); });
+$('dlDocx').addEventListener('click', async () => { const blob = await buildTranslationDocxBlob(!!(PF && PF.done && PF.done.size)); save(blob, outName() + '.docx'); });
 /* ---------- قائمة انتظار الترجمة ---------- */
 const trQueue = [];
 let trQueueRunning = false, trQueueStop = false, trQueueId = 0, queueAutoMode = false;
@@ -1770,7 +1803,7 @@ $('queueStart').addEventListener('click', async () => {
         if (trQueueStop) break;
         continue;
       }
-      if ($('queueAutoProof').checked) { item.status = 'تدقيق الترجمة'; renderTrQueue(); await proofRun(true); if (trQueueStop) break; }
+      if ($('queueAutoProof').checked) { item.status = 'تدقيق الترجمة'; renderTrQueue(); const bad = await pfEnsurePrep(null); if (bad.length) item.note = (item.note ? item.note + ' · ' : '') + bad.join('، '); if (!trQueueStop) await proofRun(true); if (trQueueStop) break; }
       item.status = 'إنشاء ملف DOCX'; renderTrQueue();
       const blob = await buildTranslationDocxBlob($('queueAutoProof').checked);
       $('outName').value = safeName(item.title) || ''; item.outputName = outName() + '.docx'; item.url = URL.createObjectURL(blob); item.status = 'اكتمل'; done++;
@@ -2127,7 +2160,7 @@ function proofSys(i, partial) {
 Editing duties (do ONLY these; leave everything else untouched):
 ${duty || '- Make no changes except where the translation is plainly wrong.'}
 - Level: ${lvl}
-${PF.srcOf || partial ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas.
+${PF.srcOf || partial ? '- The SOURCE is only the approximate region of the original book that corresponds to this passage: it may begin or end with a few extra paragraphs (or rarely miss some). Align by content, ignore the extra, and where no source can be matched only polish the language.\n' : ''}- Never summarize, censor, moralize or add ideas. Never add a sentence that is in neither the translation nor the source, and never repeat a sentence.
 - Before answering, silently run this checklist on EVERY sentence: (1) does it say exactly what the source says; (2) is every word of the translation a real, correctly spelled word used in its right sense; (3) are grammar, case endings and verb forms correct; (4) is every name and term written one single way; (5) does it read as natural, fluent writing. Do not skim: typos and wrong words are the most common errors left behind.
 Format rules: output ONLY the corrected translation. Keep exactly the same number of paragraphs, separated by one blank line. Lines starting with '#', '##' or '###' are headings: keep their prefix. Never output the SOURCE, labels or comments.`;
   if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
@@ -2151,13 +2184,28 @@ function proofSysLang() {
   const lang = $('lang').value.trim() || 'العربية الفصحى', isAr = /عرب|arab/i.test(lang);
   let s = `You are a meticulous ${lang} copy-editor doing a final LANGUAGE-ONLY read of a translated literary text. You receive only the text, with no source. Return it corrected.
 Do ONLY this: read every sentence slowly and fix (1) misspelled words and typos, including wrong hamza, ta marbuta and alif maqsura, and letters swapped or dropped; (2) words that are not real ${lang} words, and real words used in the wrong sense for the context; (3) grammar: case endings, agreement of gender and number, verb forms, prepositions; (4) broken or ungrammatical sentences, dangling clauses and phrasing no native writer would use; (5) names or terms written in two different ways (unify them to one); (6) punctuation and quotation marks.
-Do NOT rewrite sentences that already read well. Do NOT change the meaning, add or remove content, or restyle. Never summarize, censor or moralize.
+Do NOT rewrite sentences that already read well. Do NOT change the meaning, add or remove content, or restyle. Never add a sentence and never repeat one. Never summarize, censor or moralize.
 Keep every {{term|explanation}} marker exactly as it is, in place, braces included, and keep the '#' prefix of headings.
 Format rules: output ONLY the corrected text. Keep exactly the same number of paragraphs, separated by one blank line. Never output labels or comments.`;
   if (isAr) s += `\nArabic style: ${OPT.style[$('style').value] || OPT.style.literary} ${OPT.dialog[$('dialog').value] || ''} ${OPT.names[$('names').value] || ''} ${OPT.digits[$('digits').value] || ''} ${OPT.tashkeel[$('tashkeel').value] || ''} Use Arabic punctuation (، ؛ ؟) and «» for quotations.`;
   const gl = $('gloss').value.trim(); if (gl) s += `\n\nMandatory glossary ("source = translation"):\n${gl}`;
   const px = $('pfExtra').value.trim(); if (px) s += `\n\nAdditional proofreading instructions from the user:\n- ${px}`;
   return s;
+}
+// حارس الفقرات: يرفض الناتج إذا نمت فقرة أو انكمشت بشدة، أو تكررت فيه جملة طويلة لم تتكرر في النص المُدخل (علامة اختلاق)
+function pfGuard(inp, out) {
+  const sp = t => t.split(/\n\s*\n/).filter(x => x.trim()).map(pfStrip);
+  const A = sp(inp), B = sp(out);
+  for (let k = 0; k < A.length && k < B.length; k++) {
+    const la = A[k].length, lb = B[k].length;
+    if (la >= 120 && lb > la * 1.6) return `الفقرة ${k + 1} نمت إلى ${Math.round(lb / la * 100)}%`;
+    if (la >= 120 && lb < la * 0.45) return `الفقرة ${k + 1} انكمشت إلى ${Math.round(lb / la * 100)}%`;
+  }
+  const sents = arr => arr.join(' ').split(/[.!؟?…]+["»”]?\s+/).map(x => x.replace(/[\s\p{P}]+/gu, '')).filter(x => x.length >= 25);
+  const cnt = arr => { const m = new Map(); arr.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return m; };
+  const ci = cnt(sents(A)), co = cnt(sents(B));
+  for (const [x, c] of co) if (c >= 2 && c > (ci.get(x) || 0)) return 'تكررت جملة طويلة لم تتكرر في النص';
+  return '';
 }
 async function proofChunk(i, base) {
   const src = PF.srcOf ? PF.srcOf[i] : chunks[i].join('\n\n'), tol = parseFloat($('pfTol').value) || 0.3, passes = parseInt($('pfPasses').value, 10) || 1, cfg = pfCfg();
@@ -2171,10 +2219,10 @@ async function proofChunk(i, base) {
     const user = lang2 ? `[TEXT]\n${txt}` : (prev ? `[Previous passage, already final — for continuity only]\n${prev}\n\n` : '') + `[SOURCE]\n${src}\n\n[TRANSLATION]\n${txt}`;
     let err = '';
     for (let a = 0; a < tries; a++) {
-      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i, partial)) + (a ? '\nIMPORTANT: your previous answer changed the number of paragraphs or dropped content. Keep the same paragraph count and all content.' : ''), cfg);
+      const r = await callGemini(user, null, null, (lang2 ? proofSysLang() : proofSys(i, partial)) + (a ? '\nIMPORTANT: your previous answer was rejected: it changed the number of paragraphs, dropped content, or added sentences that are not in the original. Keep the same paragraph count, keep all content, and add nothing.' : ''), cfg);
       if (r.status !== 'ok') { err = r.reason; continue; }
       const out = r.text.trim(), la = pfStrip(txt).length, lb = pfStrip(out).length, pa = pfParas(txt), pb = pfParas(out);
-      if (pa === pb && lb >= la * (1 - tol) && lb <= la * (1 + tol)) return { out };
+      if (pa === pb && lb >= la * (1 - tol) && lb <= la * (1 + tol)) { const g = pfGuard(txt, out); if (!g) return { out }; err = g; lastWhy = g; continue; }
       err = `فقرات ${pa}←${pb}، الطول ${la ? Math.round(lb / la * 100) : 0}%`; lastWhy = err;
     }
     return { err };
@@ -2374,7 +2422,7 @@ $('pqStart').addEventListener('click', async () => {
       try { src = await pqReadParas(it.src); if (!src.length) throw 0; } catch (e) { it.status = 'فشل'; it.note = 'تعذّرت قراءة الأصل'; pqRender(); continue; }
       if (!(await loadTranslationBook(it.tr))) { it.status = 'فشل'; it.note = 'تعذّرت قراءة الترجمة'; pqRender(); continue; }
       if (!chunks.length) { const max = parseInt($('chunk').value, 10) || 6000; chunks = makeChunks(paras, max); chunks.maxUsed = max; results = chunks.map(c => c.join('\n\n')); }
-      $('dlDocx').disabled = false; pfSync(); PF.srcParas = src; pfAlign(); saveProgress();
+      $('dlDocx').disabled = false; pfSync(); PF.srcParas = src; pfAlign(); saveProgress(); pfSyncGG(); await pfAutoPrep(it); if (pqStopFlag) { it.status = 'أُوقف'; pqRender(); break; }
       it.status = 'جارٍ التدقيق'; pqRender();
       const ok = await proofRun(true);
       if (!ok) { it.status = pqStopFlag ? 'أُوقف' : 'لم يكتمل'; it.note = $('pfStatus').textContent; pqRender(); if (pqStopFlag) break; continue; }
@@ -2387,11 +2435,130 @@ $('pqStart').addEventListener('click', async () => {
   } catch (e) { $('pqStatus').textContent = 'توقفت القائمة بسبب خطأ: ' + (e.message || e); }
   finally { pqRunning = false; window.pfActive = false; window.bookQueueRunning = false; keepAwake(false); $('pqStart').disabled = false; $('pqStop').disabled = true; pqRender(); pfHead(); }
 });
-$('pstart').addEventListener('click', () => proofRun(false));
+/* ---------- المسرد ودليل القراءة داخل صفحة التدقيق ---------- */
+const pfSyncGG = () => { $('pGloss').value = $('gloss').value; $('pGuide').value = $('guide').value; };
+$('pGloss').addEventListener('input', () => { $('gloss').value = $('pGloss').value; saveGloss(); });
+$('pGuide').addEventListener('input', () => { $('guide').value = $('pGuide').value; saveGuide(); });
+$('pGlossClear').addEventListener('click', () => {
+  if ($('pGloss').value.trim() && !confirm('سيُمسح مسرد هذا الكتاب. متابعة؟')) return;
+  $('pGloss').value = ''; $('gloss').value = ''; saveGloss(); $('pGlossInfo').textContent = 'مُسح المسرد.';
+});
+$('pGuideClear').addEventListener('click', () => {
+  if ($('pGuide').value.trim() && !confirm('سيُمسح دليل هذا الكتاب. متابعة؟')) return;
+  $('pGuide').value = ''; $('guide').value = ''; saveGuide(); $('pGuideInfo').textContent = 'مُسح الدليل.';
+});
+async function pfCall(user, sys) {
+  const r = await callGemini(user, null, null, sys, pfCfg());
+  if (r.status !== 'ok') throw new Error('رفض النموذج الطلب (' + (r.reason || r.status) + ')');
+  return r.text;
+}
+// أزواج (أصل، ترجمة) لكل مقطع: من الملفين المرفوعين أو من كتاب تُرجم هنا
+function pfBookItems() {
+  const out = [];
+  for (let i = 0; i < chunks.length; i++) out.push({ src: PF.srcOf ? (PF.srcOf[i] || '') : chunks[i].join('\n\n'), tr: pfStrip(results[i] || '') });
+  return out.filter(x => x.tr.trim());
+}
+async function pfMakeGloss() {
+  const info = $('pGlossInfo'), items = pfBookItems();
+  if (!items.length) throw new Error('حمّل الكتاب (الأصل والترجمة) أولاً.');
+  const lang = $('lang').value.trim() || 'العربية الفصحى';
+  const n = Math.min(8, items.length), step = items.length / n;
+  let sample = '';
+  for (let k = 0; k < n; k++) { const it = items[Math.floor(k * step)]; sample += `### Excerpt ${k + 1}\n[SOURCE]\n${it.src.slice(0, 3500)}\n\n[TRANSLATION]\n${it.tr.slice(0, 3500)}\n\n`; }
+  const sys = `You build a consistency glossary for proofreading a translation of a book into ${lang}. You receive excerpts, each with the SOURCE text and its current TRANSLATION. List the recurring proper names (people, animals, places, organizations), titles, and special or invented terms (creatures, plants, objects, technology) that must be written ONE single way in ${lang} throughout the book. For each term: keep the form the translation already uses most often when it is correct and natural; if the translation renders the same term in two or more ways (for example once transliterated and once translated), choose ONE of them, preferring the transliteration for names of people, animals and places; if the current rendering is a wrong translation, give the correct one. Output ONLY lines in the exact form "source = translation", at most 70 lines, no numbering, no commentary.` +
+    (/عرب|arab/i.test(lang) ? ' Use the established Arabic form of each name when one exists, otherwise a clear Arabic transliteration; give eloquent fusha equivalents for terms.' : '');
+  info.textContent = 'جارٍ قراءة عيّنات من الأصل والترجمة…';
+  const text = await pfCall(sample, sys);
+  const have = new Set($('gloss').value.split('\n').map(l => l.split('=')[0].trim().toLowerCase()).filter(Boolean));
+  const add = text.split('\n').map(l => l.replace(/^[-*•\d.\s]+/, '').trim()).filter(l => /^.{1,80}\s=\s.{1,80}$/.test(l))
+    .filter(l => !have.has(l.split('=')[0].trim().toLowerCase()));
+  if (!add.length) { info.textContent = 'لم أجد مصطلحات جديدة.'; return 0; }
+  $('gloss').value = ($('gloss').value.trim() ? $('gloss').value.trim() + '\n' : '') + add.join('\n');
+  saveGloss(); pfSyncGG();
+  info.textContent = `أُضيف ${add.length} مصطلحاً. راجعها وعدّل ما تشاء قبل البدء.`;
+  return add.length;
+}
+async function pfMakeGuide() {
+  const info = $('pGuideInfo');
+  const full = (PF.srcOf && PF.srcParas) ? PF.srcParas.join('\n\n') : chunks.map(c => c.join('\n\n')).join('\n\n');
+  if (!full.trim()) throw new Error('حمّل الكتاب أولاً.');
+  const lang = $('lang').value.trim() || 'العربية الفصحى', out = /عرب|arab/i.test(lang) ? 'Arabic' : 'English';
+  const blocks = []; let cur = '';
+  for (const p of full.split(/\n\s*\n/)) { if (cur.length + p.length > 250000 && cur) { blocks.push(cur); cur = ''; } cur += p + '\n\n'; }
+  if (cur.trim()) blocks.push(cur);
+  const finalSys = `You are preparing a proofreader's guide to a whole book, written from its ORIGINAL text. A proofreader who has NOT read the book will later check its ${lang} translation piece by piece against the original. Write the guide in ${out}, at most 1000 words, with these sections:
+1. Plot summary (spoilers included).
+2. Secrets, twists and reveals: what the characters believe versus what is true, and roughly where in the book (as a percentage) each reveal happens.
+3. Characters: name, gender, role and how each is addressed; also list the people, animals and places whose names must be written one single way.
+4. Special entities and terms: for anything invented, or whose true nature is hidden until later, give explicit rules for how to refer to it in ${lang} before and after the reveal (grammatical gender, number, pronouns, word choice) so that nothing gives the secret away early.
+5. Tone, style and recurring motifs, including how each main character speaks (dialect, slang, humour).
+6. Watch-list: idioms, wordplay, allusions, technical details and action scenes (who does what to whom or to which object) that a translator is most likely to get wrong.
+Be concrete and compact. Output only the guide.`;
+  let text;
+  if (blocks.length === 1) {
+    info.textContent = 'جارٍ قراءة الأصل كاملاً…';
+    text = await pfCall(blocks[0], finalSys);
+  } else {
+    const parts = [];
+    for (let i = 0; i < blocks.length; i++) {
+      info.textContent = `قراءة الجزء ${i + 1} من ${blocks.length}…`;
+      const sysPart = `You are reading part ${i + 1} of ${blocks.length} of a book, for a proofreader. Write detailed reading notes in ${out} (at most 1200 words): events in order (spoilers included), characters with their gender, secrets and twists and how the characters' beliefs differ from the truth, invented terms, how the main characters speak, and the tone. Output only the notes.`;
+      parts.push(`### Part ${i + 1} of ${blocks.length}\n` + await pfCall(blocks[i], sysPart));
+      if (i < blocks.length - 1) await sleep(4000);
+    }
+    info.textContent = 'جارٍ تركيب الدليل…';
+    text = await pfCall(parts.join('\n\n'), finalSys + '\nThe input below is a set of detailed reading notes, in order, that together cover the whole book.');
+  }
+  $('guide').value = text.trim(); saveGuide(); pfSyncGG();
+  info.textContent = 'جاهز. راجع الدليل وعدّله قبل بدء التدقيق.';
+}
+// تغليف مشترك: يمنع التزامن مع عملية أخرى ويحمي حالة السجل وعدد المحاولات
+async function pfPrepRun(btn, info, fn) {
+  if (running || pqRunning || window.ocrRunning || window.pfPrepRunning) { info.textContent = 'انتظر حتى تنتهي العملية الجارية.'; return; }
+  if (!chunks.length) { info.textContent = 'حمّل كتاباً أولاً (أو فعّل خيار التجهيز التلقائي في قائمة الملفات).'; return; }
+  if (!pfKey()) { info.textContent = 'أدخل مفتاح API للتدقيق (أو مفتاح الترجمة) أولاً.'; return; }
+  btn.disabled = true; window.pfPrepRunning = true; const act = window.pfActive, mt = maxTries; window.pfActive = true; maxTries = 3; stopFlag = false;
+  try { await fn(); } catch (e) { info.textContent = (e.message || 'تعذّرت العملية.') + ' (إن كان الكتاب كبيراً فقد يتجاوز حد النموذج.)'; }
+  finally { window.pfPrepRunning = false; window.pfActive = act; maxTries = mt; btn.disabled = false; }
+}
+$('pAutoGloss').addEventListener('click', () => pfPrepRun($('pAutoGloss'), $('pGlossInfo'), pfMakeGloss));
+$('pMkGuide').addEventListener('click', () => {
+  if ($('pGuide').value.trim() && !confirm('سيُستبدل الدليل الحالي بدليل جديد. متابعة؟')) return;
+  pfPrepRun($('pMkGuide'), $('pGuideInfo'), pfMakeGuide);
+});
+// داخل قائمة الملفات: يُجهَّز المسرد والدليل لكل ملف قبل تدقيقه إن كانا فارغين
+async function pfAutoPrep(it) {
+  if (!$('pqAutoPrep').checked) return;
+  const bad = [], act = window.pfActive, mt = maxTries; maxTries = 3; window.pfPrepRunning = true;
+  try {
+    if (!$('gloss').value.trim() && !pqStopFlag) { it.status = 'استخراج المسرد'; pqRender(); try { await pfMakeGloss(); } catch (e) { bad.push('تعذّر المسرد'); } }
+    if (!$('guide').value.trim() && !pqStopFlag) { it.status = 'قراءة الأصل وإنشاء الدليل'; pqRender(); try { await pfMakeGuide(); } catch (e) { bad.push('تعذّر الدليل'); } }
+  } finally { window.pfPrepRunning = false; window.pfActive = act; maxTries = mt; }
+  if (bad.length) it.note = bad.join('، ');
+}
+async function pfEnsurePrep(statusEl) {
+  const bad = [], act = window.pfActive, mt = maxTries, st = t => { if (statusEl) statusEl.textContent = t; };
+  maxTries = 3; window.pfPrepRunning = true; stopFlag = false;
+  try {
+    if (!$('gloss').value.trim()) { st('استخراج المسرد من الأصل والترجمة…'); try { await pfMakeGloss(); } catch (e) { bad.push('تعذّر المسرد'); } }
+    if (!$('guide').value.trim()) { st('قراءة الأصل وإنشاء الدليل…'); try { await pfMakeGuide(); } catch (e) { bad.push('تعذّر الدليل'); } }
+  } finally { window.pfPrepRunning = false; window.pfActive = act; maxTries = mt; }
+  return bad;
+}
+$('pstart').addEventListener('click', async () => {
+  if (window.pfPrepRunning || window.autoFlowBusy) return;
+  if ($('pqAutoPrep').checked && chunks.length && pfKey() && !running && !pqRunning && !window.ocrRunning && (!$('gloss').value.trim() || !$('guide').value.trim())) {
+    window.autoFlowBusy = true; $('pstart').disabled = true;
+    try { const bad = await pfEnsurePrep($('pfStatus')); if (bad.length) log(bad.join('، ') + ' — يُدقَّق الكتاب دونهما.', 'warn'); }
+    finally { window.autoFlowBusy = false; $('pstart').disabled = false; }
+  }
+  proofRun(false);
+});
 $('pstop').addEventListener('click', () => { stopFlag = true; $('pstop').disabled = true; });
 $('pfDl').addEventListener('click', async () => { const blob = await buildTranslationDocxBlob(true); save(blob, outName() + '.docx'); });
 $('pfReset').addEventListener('click', () => { if (running) return; pfSync(); PF.done.clear(); PF.fail = {}; pfSave(); pfHead(); $('pfStatus').textContent = 'سيُدقَّق كل المقطع من جديد عند البدء.'; });
 $('tabProof').addEventListener('click', () => {
+  try { pfSyncGG(); } catch (e) {}
   ['viewTr', 'viewOcr', 'viewProof'].forEach(v => $(v).hidden = v !== 'viewProof');
   ['dockTr', 'dockOcr', 'dockProof'].forEach(d => $(d).hidden = d !== 'dockProof');
   ['tabTr', 'tabOcr', 'tabProof'].forEach(t => $(t).classList.toggle('on', t === 'tabProof'));
